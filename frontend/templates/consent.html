@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consent Management - PrivacyGuardian</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #11141f;
+            --bg-card: #0d1119;
+            --border-color: #1e293b;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --accent-green: #10b981;
+            --accent-cyan: #14b8a6;
+            --accent-blue: #2563eb;
+            --accent-purple: #8b5cf6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .sidebar {
+            background: var(--bg-secondary);
+            border-right-color: var(--border-color);
+        }
+
+        .sidebar-header h2 {
+            color: var(--accent-cyan);
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+        }
+
+        .nav-link:hover {
+            background: var(--bg-card);
+            color: var(--accent-cyan);
+        }
+
+        .nav-link.active {
+            background: var(--accent-green);
+            color: white;
+        }
+
+        .main-content {
+            background: var(--bg-primary);
+        }
+
+        .top-bar {
+            background: var(--bg-secondary);
+            border-bottom-color: var(--border-color);
+        }
+
+        .avatar {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+        }
+
+        /* Consent Stats */
+        .consent-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-cyan);
+        }
+
+        .stat-box .number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--accent-cyan);
+            margin-bottom: 8px;
+        }
+
+        .stat-box .label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Consent Cards */
+        .consent-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .consent-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-cyan);
+        }
+
+        .consent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .consent-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .consent-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-inactive {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .consent-description {
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .consent-meta {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .consent-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--border-color);
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.toggle-slider {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-green));
+        }
+
+        input:checked+.toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        /* Consent History */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .card h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .consent-history {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.875rem;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-item div:first-child {
+            color: var(--text-primary);
+        }
+
+        .history-item div:last-child {
+            color: var(--text-secondary);
+        }
+
+        /* Purpose Tags */
+        .purpose-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-success {
+            background: var(--accent-green);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-primary {
+            background: var(--accent-cyan);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0d9488;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .btn-sm {
+            padding: 4px 12px;
+            font-size: 0.75rem;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        .modal-content h3 {
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .modal-content p {
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .withdrawal-reason {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            margin-top: 10px;
+            margin-bottom: 20px;
+            resize: vertical;
+        }
+
+        .withdrawal-reason:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .loading {
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🛡️ PRIVACYGUARDIAN</h2>
+                <p style="font-size: 0.75rem; color: var(--text-secondary);">Data Privacy Platform</p>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/dashboard" class="nav-link">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="/user-data" class="nav-link">
+                    <span>👤</span> My Data
+                </a>
+                <a href="/consent" class="nav-link active">
+                    <span>✅</span> Consent
+                </a>
+                <a href="https://chatbot-main-ten.vercel.app/" class="nav-link" target="_blank"
+                    rel="noopener noreferrer">
+                    <span>🤖</span> Privacy Assistant
+                </a>
+                <a href="/data-mapper" class="nav-link">
+                    <span>🗺️</span> Data Mapper
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <p style="font-size: 0.875rem; color: var(--text-secondary);">Logged in as</p>
+                    <p id="userName" style="font-weight: 600; color: var(--accent-cyan);">Loading...</p>
+                </div>
+                <div class="compliance-badge"
+                    style="background: var(--bg-card); border: 1px solid var(--border-color);">
+                    <p style="color: var(--text-secondary);">Compliance Score</p>
+                    <h3 id="sidebar-score" style="color: var(--accent-green);">92%</h3>
+                </div>
+                <button id="logoutBtn" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <h1>Consent Management</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName" style="color: var(--text-primary);">Loading...</span>
+                    <div class="avatar" id="userAvatar">U</div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content">
+                <div id="messageContainer"></div>
+
+                <!-- Consent Stats -->
+                <div class="consent-stats">
+                    <div class="stat-box">
+                        <div class="number" id="activeConsents">0</div>
+                        <div class="label">Active Consents</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="pendingWithdrawals">0</div>
+                        <div class="label">Pending Withdrawals</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="totalConsents">0</div>
+                        <div class="label">Total Consents</div>
+                    </div>
+                </div>
+
+                <!-- Consent Cards -->
+                <div id="consentsContainer">
+                    <div class="loading">Loading consents...</div>
+                </div>
+
+                <!-- Consent History -->
+                <div class="card">
+                    <h3>📋 Consent History</h3>
+                    <div id="consentHistoryContainer" class="consent-history">
+                        <div class="loading">Loading history...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Withdrawal Modal -->
+    <div id="withdrawalModal" class="modal">
+        <div class="modal-content">
+            <h3>Withdraw Consent</h3>
+            <p>Please provide a reason for withdrawing your consent (optional):</p>
+            <textarea id="withdrawalReason" class="withdrawal-reason" rows="3"
+                placeholder="Reason for withdrawal..."></textarea>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeWithdrawalModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmWithdrawal()">Withdraw Consent</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/consent.js"></script>
+
+    <script>
+        // Update user avatar
+        document.addEventListener('DOMContentLoaded', function () {
+            const user = JSON.parse(localStorage.getItem('user') || '{"name":"Test User"}');
+            const avatar = document.getElementById('userAvatar');
+            if (avatar && user.name) {
+                avatar.textContent = user.name.charAt(0).toUpperCase();
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Playground - PrivacyGuardian</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #11141f;
+            --bg-card: #0d1119;
+            --border-color: #1e293b;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --accent-green: #10b981;
+            --accent-cyan: #14b8a6;
+            --accent-blue: #2563eb;
+            --accent-purple: #8b5cf6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* Layout */
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar - Common styles */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+        }
+
+        .sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-header h2 {
+            color: var(--accent-cyan);
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-header .subtitle {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 20px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover {
+            background: var(--bg-card);
+            color: var(--accent-cyan);
+        }
+
+        .nav-link.active {
+            background: var(--accent-green);
+            color: white;
+        }
+
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .sidebar-footer p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .sidebar-footer strong {
+            color: var(--accent-cyan);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            background: var(--bg-secondary);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .top-bar h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* Content */
+        .content {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* API Controls */
+        .api-controls {
+            margin-bottom: 2rem;
+        }
+
+        .user-id-input {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .input-group label {
+            color: var(--text-primary);
+            font-weight: 500;
+            min-width: 100px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            min-width: 250px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        .input-group select {
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            min-width: 200px;
+        }
+
+        /* API Categories */
+        .api-category {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .category-header {
+            background: var(--bg-secondary);
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .category-header h2 {
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .category-header span {
+            font-size: 1.5rem;
+        }
+
+        .category-badge {
+            background: var(--accent-cyan);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-left: auto;
+        }
+
+        .endpoint-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 16px;
+            padding: 20px;
+        }
+
+        .endpoint-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 16px;
+            transition: all 0.2s;
+        }
+
+        .endpoint-card:hover {
+            border-color: var(--accent-cyan);
+            transform: translateY(-2px);
+        }
+
+        .endpoint-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .method {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .method.get {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .method.post {
+            background: rgba(20, 184, 166, 0.1);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(20, 184, 166, 0.2);
+        }
+
+        .method.put {
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--accent-purple);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .method.delete {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .endpoint-path {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .endpoint-title {
+            color: var(--text-primary);
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .endpoint-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent-cyan);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0d9488;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(20, 184, 166, 0.2);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--bg-card);
+            border-color: var(--accent-cyan);
+        }
+
+        .btn-sm {
+            padding: 4px 12px;
+            font-size: 0.75rem;
+        }
+
+        /* Response Section */
+        .response-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .response-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .response-header h3 {
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .response-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .response-body {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            overflow-x: auto;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Field Input */
+        .field-input {
+            margin: 10px 0;
+            padding: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-primary);
+            width: 100%;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 20px;
+            color: var(--text-primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Logout Button */
+        .btn-outline.logout {
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .endpoint-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .input-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <!-- Common Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🛡️ PRIVACYGUARDIAN</h2>
+                <div class="subtitle">Data Privacy Platform</div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/dashboard" class="nav-link">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="/user-data" class="nav-link">
+                    <span>👤</span> My Data
+                </a>
+                <a href="/consent" class="nav-link">
+                    <span>✅</span> Consent
+                </a>
+                <a href="https://chatbot-main-ten.vercel.app/" class="nav-link" target="_blank"
+                    rel="noopener noreferrer">
+                    <span>🤖</span> Privacy Assistant
+                </a>
+                <a href="/data-mapper" class="nav-link active">
+                    <span>🗺️</span> Data Mapper
+                </a>
+
+                <a href="/admin" class="nav-link">
+                    <span>⚙️</span> Admin
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <p>Logged in as</p>
+                <strong id="userName">Test User</strong>
+                <button id="logoutBtn" class="btn btn-outline logout">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <h1>🔌 API Playground</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName">Test User</span>
+                    <div class="avatar" id="userAvatar">T</div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- API Controls -->
+                <div class="api-controls">
+                    <div class="user-id-input">
+                        <div class="input-group">
+                            <label>User ID:</label>
+                            <input type="text" id="userId" value="user_001" placeholder="Enter user ID">
+                            <select id="fieldSelect" style="display: none;">
+                                <option value="aadhaar">Aadhaar</option>
+                                <option value="pan">PAN</option>
+                                <option value="phone">Phone</option>
+                                <option value="email">Email</option>
+                                <option value="address">Address</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="setDefaultUser()">Set Default</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Categories -->
+                <div class="api-category">
+                    <div class="category-header">
+                        <span>👤</span>
+                        <h2>User Endpoints</h2>
+                        <span class="category-badge">3 endpoints</span>
+                    </div>
+                    <div class="endpoint-grid">
+                        <!-- GET /api/user-data -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method get">GET</span>
+                                <span class="endpoint-path">/api/user-data</span>
+                            </div>
+                            <div class="endpoint-title">Get User Data</div>
+                            <div class="endpoint-actions">
+                                <button class="btn btn-primary btn-sm" onclick="getUserData()">
+                                    ▶️ Execute
+                                </button>
+                                <button class="btn btn-outline btn-sm" onclick="copyExample('user-data')">
+                                    📋 Copy
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- PUT /api/update-user -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method put">PUT</span>
+                                <span class="endpoint-path">/api/update-user</span>
+                            </div>
+                            <div class="endpoint-title">Update User</div>
+                            <input type="text" id="updateName" class="field-input" placeholder="New name"
+                                value="Updated User">
+                            <div class="endpoint-actions">
+                                <button class="btn btn-primary btn-sm" onclick="updateUser()">
+                                    ▶️ Execute
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- GET /api/data-map -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method get">GET</span>
+                                <span class="endpoint-path">/api/data-map</span>
+                            </div>
+                            <div class="endpoint-title">Get Data Map</div>
+                            <div class="endpoint-actions">
+                                <button class="btn btn-primary btn-sm" onclick="getDataMap()">
+                                    ▶️ Execute
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deletion Endpoints -->
+                <div class="api-category">
+                    <div class="category-header">
+                        <span>🗑️</span>
+                        <h2>Deletion Endpoints</h2>
+                        <span class="category-badge">2 endpoints</span>
+                    </div>
+                    <div class="endpoint-grid">
+                        <!-- POST /api/delete-user -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method post">POST</span>
+                                <span class="endpoint-path">/api/delete-user</span>
+                            </div>
+                            <div class="endpoint-title">Delete All User Data</div>
+                            <div class="endpoint-actions">
+                                <button class="btn btn-danger btn-sm" onclick="deleteUser()">
+                                    ⚠️ Execute
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- POST /api/delete-field -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method post">POST</span>
+                                <span class="endpoint-path">/api/delete-field</span>
+                            </div>
+                            <div class="endpoint-title">Delete Specific Field</div>
+                            <select id="deleteFieldSelect" class="field-input">
+                                <option value="aadhaar">Aadhaar</option>
+                                <option value="pan">PAN</option>
+                                <option value="phone">Phone</option>
+                                <option value="email">Email</option>
+                            </select>
+                            <div class="endpoint-actions">
+                                <button class="btn btn-danger btn-sm" onclick="deleteField()">
+                                    ⚠️ Execute
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Consent Endpoints -->
+                <div class="api-category">
+                    <div class="category-header">
+                        <span>✅</span>
+                        <h2>Consent Endpoints</h2>
+                        <span class="category-badge">2 endpoints</span>
+                    </div>
+                    <div class="endpoint-grid">
+                        <!-- GET /api/consents -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method get">GET</span>
+                                <span class="endpoint-path">/api/consents</span>
+                            </div>
+                            <div class="endpoint-title">Get User Consents</div>
+                            <div class="endpoint-actions">
+                                <button class="btn btn-primary btn-sm" onclick="getConsents()">
+                                    ▶️ Execute
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- POST /api/withdraw-consent -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method post">POST</span>
+                                <span class="endpoint-path">/api/withdraw-consent</span>
+                            </div>
+                            <div class="endpoint-title">Withdraw Consent</div>
+                            <input type="text" id="consentId" class="field-input" placeholder="consent_id">
+                            <div class="endpoint-actions">
+                                <button class="btn btn-danger btn-sm" onclick="withdrawConsent()">
+                                    ⚠️ Execute
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logs & PII Endpoints -->
+                <div class="api-category">
+                    <div class="category-header">
+                        <span>📊</span>
+                        <h2>Logs & PII Endpoints</h2>
+                        <span class="category-badge">3 endpoints</span>
+                    </div>
+                    <div class="endpoint-grid">
+                        <!-- GET /api/compliance-logs -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method get">GET</span>
+                                <span class="endpoint-path">/api/compliance-logs</span>
+                            </div>
+                            <div class="endpoint-title">Get Compliance Logs</div>
+                            <div class="endpoint-actions">
+                                <button class="btn btn-primary btn-sm" onclick="getComplianceLogs()">
+                                    ▶️ Execute
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- GET /api/pii-detection -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method get">GET</span>
+                                <span class="endpoint-path">/api/pii-detection</span>
+                            </div>
+                            <div class="endpoint-title">Detect PII</div>
+                            <input type="text" id="piiValue" class="field-input" placeholder="Enter value to detect"
+                                value="847009008005">
+                            <div class="endpoint-actions">
+                                <button class="btn btn-primary btn-sm" onclick="detectPII()">
+                                    ▶️ Execute
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- POST /api/chatbot -->
+                        <div class="endpoint-card">
+                            <div class="endpoint-header">
+                                <span class="method post">POST</span>
+                                <span class="endpoint-path">/api/chatbot</span>
+                            </div>
+                            <div class="endpoint-title">Chatbot Command</div>
+                            <input type="text" id="chatMessage" class="field-input" placeholder="Enter message"
+                                value="delete my aadhaar">
+                            <div class="endpoint-actions">
+                                <button class="btn btn-primary btn-sm" onclick="sendChatbot()">
+                                    ▶️ Execute
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Response Section -->
+                <div class="response-section">
+                    <div class="response-header">
+                        <h3>
+                            <span>📥</span>
+                            API Response
+                        </h3>
+                        <div id="responseStatus" class="response-status"></div>
+                    </div>
+                    <pre id="responseBody" class="response-body">Click any Execute button to see API response...</pre>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_BASE = 'https://project-i0613.vercel.app/api';
+
+        // Utility Functions
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.borderLeft = `4px solid ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#14b8a6'}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function updateResponse(data, status = 200) {
+            const responseBody = document.getElementById('responseBody');
+            const responseStatus = document.getElementById('responseStatus');
+
+            responseBody.textContent = JSON.stringify(data, null, 2);
+            responseStatus.textContent = `Status: ${status}`;
+            responseStatus.className = `response-status ${status >= 200 && status < 300 ? 'status-success' : 'status-error'}`;
+        }
+
+        function getUserId() {
+            return document.getElementById('userId').value || 'user_001';
+        }
+
+        // User Endpoints
+        async function getUserData() {
+            const userId = getUserId();
+            try {
+                const response = await fetch(`${API_BASE}/user-data?user_id=${userId}`);
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) {
+                    updateUserInfoDisplay(data);
+                    showToast('User data fetched successfully', 'success');
+                }
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error fetching user data', 'error');
+            }
+        }
+
+        async function updateUser() {
+            const userId = getUserId();
+            const newName = document.getElementById('updateName').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/update-user`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        name: newName
+                    })
+                });
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) {
+                    showToast('User updated successfully', 'success');
+                    getUserData(); // Refresh data
+                }
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error updating user', 'error');
+            }
+        }
+
+        async function getDataMap() {
+            const userId = getUserId();
+            try {
+                const response = await fetch(`${API_BASE}/data-map?user_id=${userId}`);
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) showToast('Data map fetched', 'success');
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error fetching data map', 'error');
+            }
+        }
+
+        // Deletion Endpoints
+        async function deleteUser() {
+            if (!confirm('⚠️ Are you sure you want to delete ALL user data? This cannot be undone!')) return;
+
+            const userId = getUserId();
+            try {
+                const response = await fetch(`${API_BASE}/delete-user`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) showToast('Deletion initiated', 'success');
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error deleting user', 'error');
+            }
+        }
+
+        async function deleteField() {
+            const userId = getUserId();
+            const field = document.getElementById('deleteFieldSelect').value;
+
+            if (!confirm(`⚠️ Are you sure you want to delete ${field}?`)) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/delete-field`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        field: field
+                    })
+                });
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) showToast(`Deletion of ${field} initiated`, 'success');
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error deleting field', 'error');
+            }
+        }
+
+        // Consent Endpoints
+        async function getConsents() {
+            const userId = getUserId();
+            try {
+                const response = await fetch(`${API_BASE}/consents?user_id=${userId}`);
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) showToast('Consents fetched', 'success');
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error fetching consents', 'error');
+            }
+        }
+
+        async function withdrawConsent() {
+            const consentId = document.getElementById('consentId').value;
+            const userId = getUserId();
+
+            if (!consentId) {
+                showToast('Please enter a consent ID', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/withdraw-consent`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        consent_id: consentId,
+                        user_id: userId
+                    })
+                });
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) showToast('Consent withdrawn', 'success');
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error withdrawing consent', 'error');
+            }
+        }
+
+        // Logs & PII Endpoints
+        async function getComplianceLogs() {
+            const userId = getUserId();
+            try {
+                const response = await fetch(`${API_BASE}/compliance-logs?user_id=${userId}&limit=10`);
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) showToast('Logs fetched', 'success');
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error fetching logs', 'error');
+            }
+        }
+
+        async function detectPII() {
+            const value = document.getElementById('piiValue').value;
+            if (!value) {
+                showToast('Please enter a value to detect', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/pii-detection?value=${encodeURIComponent(value)}`);
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) showToast(`Detected: ${data.type || 'unknown'}`, 'success');
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error detecting PII', 'error');
+            }
+        }
+
+        async function sendChatbot() {
+            const userId = getUserId();
+            const message = document.getElementById('chatMessage').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/chatbot`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        message: message
+                    })
+                });
+                const data = await response.json();
+                updateResponse(data, response.status);
+                if (response.ok) showToast('Chatbot responded', 'success');
+            } catch (error) {
+                updateResponse({ error: error.message }, 500);
+                showToast('Error sending message', 'error');
+            }
+        }
+
+        // Helper Functions
+        function updateUserInfoDisplay(userData) {
+            // Update the personal information display if elements exist
+            const fields = ['name', 'email', 'phone', 'aadhaar', 'pan', 'address'];
+            fields.forEach(field => {
+                const element = document.getElementById(`display${field.charAt(0).toUpperCase() + field.slice(1)}`);
+                if (element) {
+                    element.textContent = userData[field] || 'Not provided';
+                }
+            });
+        }
+
+        function setDefaultUser() {
+            document.getElementById('userId').value = 'user_001';
+            showToast('Default user ID set: user_001', 'success');
+        }
+
+        function copyExample(type) {
+            let example = '';
+            switch (type) {
+                case 'user-data':
+                    example = 'fetch("/api/user-data?user_id=user_001")';
+                    break;
+                default:
+                    example = 'API endpoint example';
+            }
+            navigator.clipboard.writeText(example);
+            showToast('Example copied to clipboard', 'success');
+        }
+
+        // Logout function
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                // Clear any stored user data
+                localStorage.removeItem('user');
+                // Redirect to login page
+                window.location.href = '/login';
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set up logout button
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', logout);
+            }
+
+            // Load user data automatically
+            setTimeout(getUserData, 500);
+        });
+    </script>
+</body>
+
+</html>

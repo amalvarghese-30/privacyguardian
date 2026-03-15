@@ -1,0 +1,38 @@
+<!-- templates/sidebar.html -->
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <h2>🛡️ PRIVACYGUARDIAN</h2>
+        <p class="subtitle">Data Privacy Platform</p>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+            <span>📊</span> Dashboard
+        </a>
+        <a href="/user-data" class="nav-link {% if active_page == 'user-data' %}active{% endif %}">
+            <span>👤</span> My Data
+        </a>
+        <a href="/consent" class="nav-link {% if active_page == 'consent' %}active{% endif %}">
+            <span>✅</span> Consent
+        </a>
+        <a href="https://chatbot-main-ten.vercel.app/" class="nav-link" target="_blank" rel="noopener noreferrer">
+            <span>🤖</span> Privacy Assistant <span style="font-size: 0.7rem; margin-left: 4px;">↗️</span>
+        </a>
+        <a href="/data-mapper" class="nav-link {% if active_page == 'data-mapper' %}active{% endif %}">
+            <span>🗺️</span> Data Mapper
+        </a>
+        <a href="/admin" class="nav-link {% if active_page == 'admin' %}active{% endif %}">
+            <span>⚙️</span> Admin
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-info">
+            <p>Logged in as</p>
+            <strong id="userName">{{ user.name if user else 'Loading...' }}</strong>
+        </div>
+        <div class="compliance-badge">
+            <p>Compliance Score</p>
+            <h3 id="sidebar-score">{{ compliance_score|default('92') }}%</h3>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline" style="width: 100%; margin-top: 1rem;">Logout</button>
+    </div>
+</aside>

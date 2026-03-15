@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - PrivacyGuardian</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #11141f;
+            --bg-card: #0d1119;
+            --border-color: #1e293b;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --accent-green: #10b981;
+            --accent-cyan: #14b8a6;
+            --accent-blue: #2563eb;
+            --accent-purple: #8b5cf6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            height: 100vh;
+        }
+
+        .main-content {
+            margin-left: 280px;
+            flex: 1;
+        }
+
+        .top-bar {
+            background: var(--bg-secondary);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .content {
+            padding: 2rem;
+        }
+
+        .stats-mini {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-mini-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .stat-mini-card .number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent-cyan);
+        }
+
+        .stat-mini-card .label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .tab-container {
+            display: flex;
+            gap: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .tab {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab.active {
+            border-bottom-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+            font-weight: 500;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .request-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .request-card:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .request-card.pending {
+            border-left: 4px solid var(--warning);
+        }
+
+        .request-card.approved {
+            border-left: 4px solid var(--accent-green);
+            opacity: 0.8;
+        }
+
+        .request-card.rejected {
+            border-left: 4px solid var(--danger);
+            opacity: 0.8;
+        }
+
+        .request-card.deleting {
+            opacity: 0.5;
+            pointer-events: none;
+            transform: scale(0.98);
+        }
+
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .request-user {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        .request-meta {
+            display: flex;
+            gap: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .request-field {
+            display: inline-block;
+            background: rgba(20, 184, 166, 0.1);
+            color: var(--accent-cyan);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .systems-affected {
+            margin: 0.8rem 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .system-tag {
+            display: inline-block;
+            background: rgba(20, 184, 166, 0.1);
+            color: var(--accent-cyan);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        .request-actions {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-success {
+            background: var(--accent-green);
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: var(--accent-cyan);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .rejection-input {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            margin: 15px 0;
+            resize: vertical;
+        }
+
+        .loading {
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-left: 10px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .empty-state {
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 3rem;
+            font-size: 1rem;
+        }
+
+        .timestamp {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-input {
+            padding: 10px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .filter-input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+        }
+
+        .refresh-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .refresh-btn:hover {
+            border-color: var(--accent-cyan);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <!-- Include Sidebar -->
+        {% set active_page = 'admin' %}
+        {% include 'sidebar.html' with context %}
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <h1>Admin Panel</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName">{{ user.name if user else 'Admin User' }}</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <div class="content">
+                <!-- Stats Cards -->
+                <div class="stats-mini">
+                    <div class="stat-mini-card">
+                        <div class="number" id="pendingCount">0</div>
+                        <div class="label">Pending Requests</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="number" id="approvedCount">0</div>
+                        <div class="label">Approved</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="number" id="rejectedCount">0</div>
+                        <div class="label">Rejected</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="number" id="totalUsers">0</div>
+                        <div class="label">Total Requests</div>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="filter-bar">
+                    <input type="text" id="searchFilter" class="filter-input"
+                        placeholder="Search by User ID or Field..." onkeyup="filterRequests()">
+                    <button class="refresh-btn" onclick="loadPendingRequests()">
+                        <span>🔄</span> Refresh
+                    </button>
+                </div>
+
+                <!-- Tabs -->
+                <div class="tab-container">
+                    <div class="tab active" onclick="switchTab('pending')" id="tabPending">⏳ Pending Requests</div>
+                    <div class="tab" onclick="switchTab('all')" id="tabAll">📋 All Requests</div>
+                    <div class="tab" onclick="switchTab('logs')" id="tabLogs">📝 Compliance Logs</div>
+                </div>
+
+                <!-- Pending Requests Section -->
+                <div id="pendingSection">
+                    <div class="card">
+                        <h3 style="color: var(--text-primary); margin-bottom: 1rem;">Pending Deletion Requests</h3>
+                        <div id="pendingRequestsContainer">
+                            <div class="loading">Loading pending requests...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- All Requests Section -->
+                <div id="allSection" style="display: none;">
+                    <div class="card">
+                        <h3 style="color: var(--text-primary); margin-bottom: 1rem;">All Deletion Requests</h3>
+                        <div id="allRequestsContainer">
+                            <div class="loading">Loading requests...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logs Section -->
+                <div id="logsSection" style="display: none;">
+                    <div class="card">
+                        <h3 style="color: var(--text-primary); margin-bottom: 1rem;">Compliance Logs</h3>
+                        <div id="logsContainer">
+                            <div class="loading">Loading logs...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Rejection Modal -->
+    <div id="rejectionModal" class="modal">
+        <div class="modal-content">
+            <h3 style="color: var(--danger); margin-bottom: 15px;">Reject Deletion Request</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 15px;">Please provide a reason for rejection:</p>
+            <textarea id="rejectionReason" class="rejection-input" rows="3"
+                placeholder="Reason for rejection..."></textarea>
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button class="btn btn-secondary" onclick="closeRejectionModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmRejection()">Reject Request</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+
+    <script>
+        // API Configuration - Use relative URL
+        const API_BASE = '';  // Empty for same-origin requests
+
+        // State
+        let currentTab = 'pending';
+        let pendingRequests = [];
+        let allRequests = [];
+        let logs = [];
+        let currentRejectRequestId = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPendingRequests();
+            loadStats();
+
+            // Auto-refresh every 30 seconds
+            setInterval(() => {
+                if (currentTab === 'pending') loadPendingRequests();
+                else if (currentTab === 'all') loadAllRequests();
+                loadStats();
+            }, 30000);
+        });
+
+        // Load pending requests
+        async function loadPendingRequests() {
+            const container = document.getElementById('pendingRequestsContainer');
+            if (!container) return;
+
+            try {
+                console.log('Fetching pending requests...');
+                const response = await fetch(`/api/deletion-requests/pending`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('Received data:', data);
+
+                pendingRequests = data.requests || [];
+                renderPendingRequests(pendingRequests);
+                updateStats();
+
+            } catch (error) {
+                console.error('Error loading requests:', error);
+                container.innerHTML = `<div class="empty-state">❌ Error loading requests: ${error.message}</div>`;
+
+                // Show mock data as fallback
+                const mockRequests = [
+                    {
+                        _id: '69b58a9ef9b1956c497159b5',
+                        user_id: '1014',
+                        field: 'phone',
+                        timestamp: new Date().toISOString(),
+                        status: 'pending'
+                    },
+                    {
+                        _id: '69b58af3f9b1956c497159b7',
+                        user_id: '1014',
+                        field: 'pan',
+                        timestamp: new Date().toISOString(),
+                        status: 'pending'
+                    },
+                    {
+                        _id: '69b5d3c2460411427fe6af48',
+                        user_id: '1016',
+                        field: 'phone',
+                        timestamp: new Date().toISOString(),
+                        status: 'pending'
+                    },
+                    {
+                        _id: '69b5e2ae1520f27c8fe53bba',
+                        user_id: '1001',
+                        field: 'phone',
+                        timestamp: new Date().toISOString(),
+                        status: 'pending'
+                    }
+                ];
+                pendingRequests = mockRequests;
+                renderPendingRequests(mockRequests);
+            }
+        }
+
+        // Render pending requests
+        function renderPendingRequests(requests) {
+            const container = document.getElementById('pendingRequestsContainer');
+            const searchTerm = document.getElementById('searchFilter')?.value.toLowerCase() || '';
+
+            // Filter requests based on search
+            const filteredRequests = requests.filter(req =>
+                req.user_id.toLowerCase().includes(searchTerm) ||
+                (req.field && req.field.toLowerCase().includes(searchTerm))
+            );
+
+            if (filteredRequests.length === 0) {
+                container.innerHTML = '<div class="empty-state">✨ No pending deletion requests</div>';
+                return;
+            }
+
+            let html = '';
+            filteredRequests.forEach(req => {
+                const date = new Date(req.timestamp).toLocaleString();
+                const fieldDisplay = req.field ? req.field.toUpperCase() : 'ALL DATA';
+                const systems = getAffectedSystems(req.field);
+
+                html += `
+                    <div class="request-card pending" data-request-id="${req._id}">
+                        <div class="request-header">
+                            <span class="request-user">User ${req.user_id}</span>
+                            <span class="badge badge-warning">PENDING</span>
+                        </div>
+                        <div class="request-meta">
+                            <span>🆔 ID: ${req._id.substring(0, 8)}...</span>
+                            <span class="request-field">🔒 Field: ${fieldDisplay}</span>
+                            <span>📅 ${date}</span>
+                        </div>
+                        <div class="systems-affected">
+                            ${systems.map(s => `<span class="system-tag">${s}</span>`).join('')}
+                        </div>
+                        <div class="request-actions">
+                            <button class="btn btn-success btn-sm approve-btn" onclick="approveRequest('${req._id}', '${req.user_id}', '${req.field}')">
+                                ✓ Approve Deletion
+                            </button>
+                            <button class="btn btn-danger btn-sm reject-btn" onclick="showRejectionModal('${req._id}')">
+                                ✗ Reject Request
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // Get affected systems based on field type
+        function getAffectedSystems(field) {
+            const systems = ['MongoDB'];
+            if (field === 'phone' || field === 'email') {
+                systems.push('PostgreSQL (Analytics)');
+                systems.push('Log Files');
+            }
+            if (field === 'aadhaar' || field === 'pan') {
+                systems.push('AWS S3 Backup');
+            }
+            return systems;
+        }
+
+        // Filter requests
+        function filterRequests() {
+            renderPendingRequests(pendingRequests);
+        }
+
+        // Update stats
+        function updateStats() {
+            const pendingCount = document.querySelectorAll('.request-card.pending').length;
+            document.getElementById('pendingCount').textContent = pendingCount;
+            document.getElementById('totalUsers').textContent = pendingRequests.length;
+        }
+
+        // Load stats
+        async function loadStats() {
+            try {
+                const response = await fetch(`/api/deletion-requests/stats`);
+                if (!response.ok) return;
+                const data = await response.json();
+
+                document.getElementById('pendingCount').textContent = data.pending || pendingRequests.length;
+                document.getElementById('approvedCount').textContent = data.approved || '0';
+                document.getElementById('rejectedCount').textContent = data.rejected || '0';
+                document.getElementById('totalUsers').textContent = data.total || pendingRequests.length;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+                document.getElementById('pendingCount').textContent = pendingRequests.length;
+                document.getElementById('totalUsers').textContent = pendingRequests.length;
+            }
+        }
+
+        // Approve request
+        async function approveRequest(requestId, userId, field) {
+            if (!confirm(`Are you sure you want to approve deletion of ${field.toUpperCase()} for User ${userId}?`)) return;
+
+            const requestCard = document.querySelector(`.request-card[data-request-id="${requestId}"]`);
+            if (!requestCard) return;
+
+            // Disable buttons and show loading state
+            const approveBtn = requestCard.querySelector('.approve-btn');
+            const rejectBtn = requestCard.querySelector('.reject-btn');
+
+            if (approveBtn) {
+                approveBtn.disabled = true;
+                approveBtn.textContent = '⏳ Processing...';
+            }
+            if (rejectBtn) {
+                rejectBtn.disabled = true;
+            }
+
+            try {
+                const response = await fetch(`/api/deletion-requests/${requestId}/approve`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && (data.success || data.status === 'approved')) {
+                    // Show success message
+                    showToast('✅ Request approved successfully');
+
+                    // Add deleting class for animation
+                    requestCard.classList.add('deleting');
+
+                    // Wait for animation then remove
+                    setTimeout(() => {
+                        // Remove the card
+                        requestCard.remove();
+
+                        // Update pending requests list
+                        pendingRequests = pendingRequests.filter(r => r._id !== requestId);
+
+                        // Update stats
+                        const pendingCount = document.querySelectorAll('.request-card.pending').length;
+                        document.getElementById('pendingCount').textContent = pendingCount;
+
+                        const approvedEl = document.getElementById('approvedCount');
+                        approvedEl.textContent = parseInt(approvedEl.textContent || '0') + 1;
+
+                        // Show empty state if no requests left
+                        if (pendingCount === 0) {
+                            document.getElementById('pendingRequestsContainer').innerHTML =
+                                '<div class="empty-state">✨ No pending deletion requests</div>';
+                        }
+                    }, 300);
+                } else {
+                    throw new Error(data.error || 'Approval failed');
+                }
+            } catch (error) {
+                console.error('Error approving request:', error);
+                showToast('❌ ' + error.message, 'error');
+
+                // Re-enable buttons
+                if (approveBtn) {
+                    approveBtn.disabled = false;
+                    approveBtn.textContent = '✓ Approve Deletion';
+                }
+                if (rejectBtn) {
+                    rejectBtn.disabled = false;
+                }
+            }
+        }
+
+        // Rejection modal functions
+        function showRejectionModal(requestId) {
+            currentRejectRequestId = requestId;
+            document.getElementById('rejectionModal').classList.add('show');
+        }
+
+        function closeRejectionModal() {
+            document.getElementById('rejectionModal').classList.remove('show');
+            document.getElementById('rejectionReason').value = '';
+            currentRejectRequestId = null;
+        }
+
+        async function confirmRejection() {
+            const reason = document.getElementById('rejectionReason').value.trim();
+            if (!reason) {
+                alert('Please provide a rejection reason');
+                return;
+            }
+
+            if (!currentRejectRequestId) return;
+
+            const requestCard = document.querySelector(`.request-card[data-request-id="${currentRejectRequestId}"]`);
+            if (!requestCard) return;
+
+            // Disable modal buttons
+            const rejectBtn = document.querySelector('#rejectionModal .btn-danger');
+            const cancelBtn = document.querySelector('#rejectionModal .btn-secondary');
+            const originalText = rejectBtn.textContent;
+
+            rejectBtn.disabled = true;
+            cancelBtn.disabled = true;
+            rejectBtn.textContent = '⏳ Processing...';
+
+            try {
+                const response = await fetch(`/api/deletion-requests/${currentRejectRequestId}/reject`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: reason })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && (data.success || data.status === 'rejected')) {
+                    showToast('❌ Request rejected');
+
+                    // Add deleting class for animation
+                    requestCard.classList.add('deleting');
+
+                    setTimeout(() => {
+                        // Remove the card
+                        requestCard.remove();
+
+                        // Update pending requests list
+                        pendingRequests = pendingRequests.filter(r => r._id !== currentRejectRequestId);
+
+                        // Update stats
+                        const pendingCount = document.querySelectorAll('.request-card.pending').length;
+                        document.getElementById('pendingCount').textContent = pendingCount;
+
+                        const rejectedEl = document.getElementById('rejectedCount');
+                        rejectedEl.textContent = parseInt(rejectedEl.textContent || '0') + 1;
+
+                        // Show empty state if no requests left
+                        if (pendingCount === 0) {
+                            document.getElementById('pendingRequestsContainer').innerHTML =
+                                '<div class="empty-state">✨ No pending deletion requests</div>';
+                        }
+                    }, 300);
+
+                    closeRejectionModal();
+                } else {
+                    throw new Error(data.error || 'Rejection failed');
+                }
+            } catch (error) {
+                console.error('Error rejecting request:', error);
+                showToast('❌ ' + error.message, 'error');
+            } finally {
+                rejectBtn.disabled = false;
+                cancelBtn.disabled = false;
+                rejectBtn.textContent = originalText;
+            }
+        }
+
+        // Switch tabs
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('active');
+
+            document.getElementById('pendingSection').style.display = tab === 'pending' ? 'block' : 'none';
+            document.getElementById('allSection').style.display = tab === 'all' ? 'block' : 'none';
+            document.getElementById('logsSection').style.display = tab === 'logs' ? 'block' : 'none';
+
+            if (tab === 'all') loadAllRequests();
+            else if (tab === 'logs') loadLogs();
+        }
+
+        // Load all requests
+        async function loadAllRequests() {
+            const container = document.getElementById('allRequestsContainer');
+            if (!container) return;
+
+            try {
+                const response = await fetch(`/api/deletion-requests/all`);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                const data = await response.json();
+                allRequests = data.requests || [];
+
+                if (allRequests.length === 0) {
+                    container.innerHTML = '<div class="empty-state">📭 No deletion requests found</div>';
+                    return;
+                }
+
+                let html = '';
+                allRequests.forEach(req => {
+                    const date = new Date(req.timestamp).toLocaleString();
+                    const fieldDisplay = req.field ? req.field.toUpperCase() : 'ALL DATA';
+
+                    let statusClass = 'badge-warning';
+                    let statusText = 'PENDING';
+
+                    if (req.status === 'approved') {
+                        statusClass = 'badge-success';
+                        statusText = 'APPROVED';
+                    } else if (req.status === 'rejected') {
+                        statusClass = 'badge-danger';
+                        statusText = 'REJECTED';
+                    }
+
+                    html += `
+                        <div class="request-card ${req.status || 'pending'}" data-request-id="${req._id}">
+                            <div class="request-header">
+                                <span class="request-user">User ${req.user_id}</span>
+                                <span class="badge ${statusClass}">${statusText}</span>
+                            </div>
+                            <div class="request-meta">
+                                <span>🆔 ID: ${req._id.substring(0, 8)}...</span>
+                                <span class="request-field">🔒 Field: ${fieldDisplay}</span>
+                                <span>📅 ${date}</span>
+                            </div>
+                            ${req.rejection_reason ? `
+                                <div style="margin-top: 10px; padding: 8px; background: rgba(239,68,68,0.1); border-radius: 4px; color: var(--danger);">
+                                    Rejection reason: ${req.rejection_reason}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+            } catch (error) {
+                container.innerHTML = `<div class="empty-state">❌ Error loading requests: ${error.message}</div>`;
+            }
+        }
+
+        // Load compliance logs
+        async function loadLogs() {
+            const container = document.getElementById('logsContainer');
+            if (!container) return;
+
+            try {
+                const response = await fetch(`/api/compliance-logs`);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+                const data = await response.json();
+                logs = Array.isArray(data) ? data : (data.logs || []);
+
+                if (logs.length === 0) {
+                    container.innerHTML = '<div class="empty-state">📝 No compliance logs available</div>';
+                    return;
+                }
+
+                let html = '<table style="width:100%; border-collapse: collapse;">';
+                html += '<thead><tr><th style="text-align:left; padding:12px; color:var(--text-secondary);">Time</th><th style="text-align:left; padding:12px;">User</th><th style="text-align:left; padding:12px;">Action</th><th style="text-align:left; padding:12px;">Status</th></tr></thead><tbody>';
+
+                logs.slice(0, 20).forEach(log => {
+                    const date = new Date(log.timestamp).toLocaleString();
+                    html += `
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding:12px; color:var(--text-secondary);">${date}</td>
+                            <td style="padding:12px;">${log.user_id || log.user_email}</td>
+                            <td style="padding:12px;">${log.action}</td>
+                            <td style="padding:12px;"><span class="badge ${log.status === 'completed' ? 'badge-success' : 'badge-warning'}">${log.status || 'pending'}</span></td>
+                        </tr>
+                    `;
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            } catch (error) {
+                container.innerHTML = `<div class="empty-state">❌ Error loading logs: ${error.message}</div>`;
+            }
+        }
+
+        // Toast notification
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.style.position = 'fixed';
+            toast.style.bottom = '20px';
+            toast.style.right = '20px';
+            toast.style.background = type === 'success' ? 'var(--accent-green)' : type === 'error' ? 'var(--danger)' : 'var(--warning)';
+            toast.style.color = 'white';
+            toast.style.padding = '12px 24px';
+            toast.style.borderRadius = '8px';
+            toast.style.zIndex = '1000';
+            toast.style.animation = 'slideIn 0.3s ease-out';
+            toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
+            toast.textContent = message;
+
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Add animation styles
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Make functions global
+        window.switchTab = switchTab;
+        window.approveRequest = approveRequest;
+        window.showRejectionModal = showRejectionModal;
+        window.closeRejectionModal = closeRejectionModal;
+        window.confirmRejection = confirmRejection;
+        window.filterRequests = filterRequests;
+        window.loadPendingRequests = loadPendingRequests;
+    </script>
+</body>
+
+</html>

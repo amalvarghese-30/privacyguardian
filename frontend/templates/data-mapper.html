@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Mapper - PrivacyGuardian</title>
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #11141f;
+            --bg-card: #0d1119;
+            --border-color: #1e293b;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --accent-green: #10b981;
+            --accent-cyan: #14b8a6;
+            --accent-blue: #2563eb;
+            --accent-purple: #8b5cf6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --gradient-primary: linear-gradient(135deg, #14b8a6, #8b5cf6);
+        }
+
+        body {
+            background: var(--bg-primary);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            padding: 30px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-left h1 {
+            color: var(--accent-cyan);
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .header-left .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--gradient-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(20, 184, 166, 0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--accent-cyan);
+            background: var(--bg-secondary);
+        }
+
+        /* Search Box */
+        .search-section {
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            background: var(--bg-secondary);
+            padding: 5px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 15px 20px;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .search-box input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .search-box button {
+            padding: 15px 30px;
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-box button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(20, 184, 166, 0.3);
+        }
+
+        /* Loader */
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loader.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--accent-cyan);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loader p {
+            color: var(--text-secondary);
+        }
+
+        /* Error Message */
+        .error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        /* User Details */
+        .user-details {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .user-details h2 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .detail-item {
+            background: var(--bg-card);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+        }
+
+        .detail-item:hover {
+            border-color: var(--accent-cyan);
+            transform: translateY(-2px);
+        }
+
+        .detail-item .label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .detail-item .value {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            word-break: break-word;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Tree Container */
+        .tree-section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .tree-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .tree-header h3 {
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tree-legend {
+            display: flex;
+            gap: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-color.user {
+            background: var(--accent-purple);
+        }
+
+        .legend-color.system {
+            background: var(--accent-cyan);
+        }
+
+        #tree_container {
+            width: 100%;
+            height: 600px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Stats Cards */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.2s;
+        }
+
+        .stat-card:hover {
+            border-color: var(--accent-cyan);
+            transform: translateY(-2px);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(20, 184, 166, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--accent-cyan);
+        }
+
+        .stat-content h4 {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .stat-content .stat-value {
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Footer */
+        .footer-note {
+            margin-top: 30px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .search-box button {
+                width: 100%;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1>🗺️ Data Map Viewer</h1>
+                <div class="subtitle">Visualize where user data is stored across your infrastructure</div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-outline" onclick="window.location.href='/dashboard'">
+                    <span>📊</span> Dashboard
+                </button>
+                <button class="btn btn-outline" onclick="window.location.href='/user-data'">
+                    <span>👤</span> My Data
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="stats-row" id="statsRow" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-icon">🗺️</div>
+                <div class="stat-content">
+                    <h4>Data Locations</h4>
+                    <div class="stat-value" id="totalLocations">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">💾</div>
+                <div class="stat-content">
+                    <h4>Systems</h4>
+                    <div class="stat-value" id="totalSystems">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🔍</div>
+                <div class="stat-content">
+                    <h4>Data Fields</h4>
+                    <div class="stat-value" id="totalFields">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Box -->
+        <div class="search-section">
+            <div class="search-box">
+                <input type="text" id="userIdInput" placeholder="Enter user ID (e.g., 1000, 1001, 1002)" value="1000">
+                <button id="searchBtn">
+                    <span>🔍</span> Search
+                </button>
+            </div>
+        </div>
+
+        <!-- Loader -->
+        <div class="loader" id="loader">
+            <div class="spinner"></div>
+            <p>Fetching data map...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error" style="display: none;"></div>
+
+        <!-- Results -->
+        <div id="results" style="display: none;">
+            <!-- User Details -->
+            <div class="user-details" id="userDetails"></div>
+
+            <!-- Tree Visualization -->
+            <div class="tree-section">
+                <div class="tree-header">
+                    <h3>
+                        <span>🌳</span> Data Distribution Tree
+                    </h3>
+                    <div class="tree-legend">
+                        <div class="legend-item">
+                            <div class="legend-color user"></div>
+                            <span>User Node</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color system"></div>
+                            <span>System/Location</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="tree_container"></div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer-note">
+            ⚡ Data visualized from PrivacyGuardian API • Click on nodes to expand/collapse
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://project-i0613.vercel.app/api';
+
+        const userIdInput = document.getElementById('userIdInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const loader = document.getElementById('loader');
+        const errorDiv = document.getElementById('errorMessage');
+        const resultsDiv = document.getElementById('results');
+        const userDetailsDiv = document.getElementById('userDetails');
+        const treeContainer = document.getElementById('tree_container');
+        const statsRow = document.getElementById('statsRow');
+        const totalLocations = document.getElementById('totalLocations');
+        const totalSystems = document.getElementById('totalSystems');
+        const totalFields = document.getElementById('totalFields');
+
+        let chart = null;
+
+        // Icon URLs (using local emoji fallbacks)
+        const USER_ICON = 'https://cdn-icons-png.flaticon.com/512/16683/16683419.png';
+        const DATABASE_ICON = 'https://cdn-icons-png.flaticon.com/512/9672/9672242.png';
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return String(unsafe)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function maskSensitive(value) {
+            if (!value) return 'Not provided';
+            if (value.length > 8) {
+                return value.substring(0, 4) + '...' + value.substring(value.length - 4);
+            }
+            return value;
+        }
+
+        searchBtn.addEventListener('click', searchUser);
+        userIdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchUser();
+        });
+
+        async function searchUser() {
+            const userId = userIdInput.value.trim();
+            if (!userId) {
+                showError('Please enter a user ID');
+                return;
+            }
+
+            resultsDiv.style.display = 'none';
+            statsRow.style.display = 'none';
+            errorDiv.style.display = 'none';
+            loader.classList.add('active');
+
+            try {
+                const [userDataRes, dataMapRes] = await Promise.all([
+                    fetch(`${API_BASE}/user-data?user_id=${userId}`),
+                    fetch(`${API_BASE}/data-map?user_id=${userId}`)
+                ]);
+
+                if (!userDataRes.ok || !dataMapRes.ok) {
+                    let errorMsg = '';
+                    if (!userDataRes.ok) {
+                        const err = await userDataRes.json().catch(() => ({}));
+                        errorMsg += `User data error: ${err.detail || userDataRes.statusText}`;
+                    }
+                    if (!dataMapRes.ok) {
+                        const err = await dataMapRes.json().catch(() => ({}));
+                        errorMsg += `\nData map error: ${err.detail || dataMapRes.statusText}`;
+                    }
+                    throw new Error(errorMsg || 'Failed to fetch data');
+                }
+
+                const userData = await userDataRes.json();
+                const dataMap = await dataMapRes.json();
+
+                renderUserDetails(userData);
+                renderTree(userData, dataMap);
+                updateStats(userData, dataMap);
+
+                resultsDiv.style.display = 'block';
+                statsRow.style.display = 'grid';
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                loader.classList.remove('active');
+            }
+        }
+
+        function updateStats(userData, dataMap) {
+            const locations = dataMap.locations || [];
+            const systems = new Set();
+            const fields = new Set();
+
+            locations.forEach(loc => {
+                const system = loc.split(' ')[0];
+                systems.add(system);
+
+                const field = loc.split(' ')[1] || 'data';
+                fields.add(field);
+            });
+
+            totalLocations.textContent = locations.length;
+            totalSystems.textContent = systems.size;
+            totalFields.textContent = fields.size;
+        }
+
+        function renderUserDetails(user) {
+            const fields = [
+                { label: 'User ID', value: user.user_id },
+                { label: 'Name', value: user.name },
+                { label: 'Email', value: user.email },
+                { label: 'Phone', value: user.phone },
+                { label: 'Aadhaar', value: user.aadhaar },
+                { label: 'PAN', value: user.pan },
+                { label: 'Address', value: user.address },
+                { label: 'Passport', value: user.passport },
+                { label: 'Driving License', value: user.driving_license },
+                { label: 'Account Number', value: user.account_number }
+            ].filter(f => f.value != null && f.value !== '');
+
+            let html = '<h2>👤 User Details</h2><div class="details-grid">';
+            fields.forEach(f => {
+                const maskedValue = f.label.toLowerCase().includes('aadhaar') ||
+                    f.label.toLowerCase().includes('pan') ||
+                    f.label.toLowerCase().includes('account') ?
+                    maskSensitive(f.value) : f.value;
+
+                html += `
+                    <div class="detail-item">
+                        <div class="label">${f.label}</div>
+                        <div class="value">${escapeHtml(maskedValue)}</div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            userDetailsDiv.innerHTML = html;
+        }
+
+        function renderTree(user, dataMap) {
+            const locations = dataMap.locations || [];
+            if (locations.length === 0) {
+                treeContainer.innerHTML = '<div style="text-align:center; padding:50px; color: var(--text-secondary);">No location data to display.</div>';
+                return;
+            }
+
+            // Build hierarchical data for ECharts tree with custom icons
+            const treeData = {
+                name: `${user.name || 'User'} (${user.user_id})`,
+                email: user.email,
+                phone: user.phone,
+                symbol: `image://${USER_ICON}`,
+                symbolSize: 50,
+                itemStyle: {
+                    color: '#8b5cf6'
+                },
+                children: []
+            };
+
+            // Group locations by system
+            const groups = {};
+            locations.forEach(loc => {
+                const parts = loc.split(' ');
+                const system = parts[0] || 'Other';
+                const rest = parts.slice(1).join(' ') || loc;
+                if (!groups[system]) groups[system] = [];
+                groups[system].push(rest);
+            });
+
+            // Create system nodes
+            for (const [system, paths] of Object.entries(groups)) {
+                const systemNode = {
+                    name: system,
+                    symbol: `image://${DATABASE_ICON}`,
+                    symbolSize: 40,
+                    itemStyle: {
+                        color: '#14b8a6'
+                    },
+                    children: []
+                };
+                // Add location leaves
+                paths.forEach(path => {
+                    systemNode.children.push({
+                        name: path,
+                        symbol: `image://${DATABASE_ICON}`,
+                        symbolSize: 30,
+                        itemStyle: {
+                            color: '#10b981'
+                        }
+                    });
+                });
+                treeData.children.push(systemNode);
+            }
+
+            // Initialize ECharts
+            if (!chart) {
+                chart = echarts.init(treeContainer);
+            }
+
+            // ECharts tree option
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    triggerOn: 'mousemove',
+                    backgroundColor: 'rgba(17, 20, 31, 0.9)',
+                    borderColor: '#1e293b',
+                    textStyle: {
+                        color: '#ffffff'
+                    },
+                    formatter: function (params) {
+                        if (params.treePathInfo && params.treePathInfo.length === 1) {
+                            // root node: show user details
+                            return `<b>${params.name}</b><br>Email: ${user.email || 'N/A'}<br>Phone: ${maskSensitive(user.phone) || 'N/A'}`;
+                        }
+                        return params.name;
+                    }
+                },
+                series: [
+                    {
+                        type: 'tree',
+                        data: [treeData],
+                        layout: 'orthogonal',
+                        orient: 'LR',
+                        initialTreeDepth: 2,
+                        roam: true,
+                        nodeClick: 'expandNode',
+                        symbol: 'circle',
+                        symbolSize: 10,
+                        edgeShape: 'curve',
+                        edgeForkPosition: '50%',
+                        lineStyle: {
+                            width: 2,
+                            color: '#14b8a6',
+                            curveness: 0.5
+                        },
+                        label: {
+                            position: 'right',
+                            offset: [10, 0],
+                            fontSize: 14,
+                            color: '#94a3b8',
+                            formatter: '{b}'
+                        },
+                        leaves: {
+                            label: {
+                                position: 'right',
+                                offset: [10, 0],
+                                color: '#94a3b8'
+                            }
+                        },
+                        expandAndCollapse: true,
+                        animationDuration: 550,
+                        animationEasing: 'cubicOut',
+                        emphasis: {
+                            focus: 'descendant'
+                        }
+                    }
+                ]
+            };
+
+            chart.setOption(option);
+
+            // Handle resize
+            window.addEventListener('resize', () => {
+                chart.resize();
+            });
+        }
+
+        function showError(msg) {
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+            resultsDiv.style.display = 'none';
+            statsRow.style.display = 'none';
+        }
+
+        // Auto-load on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load default user
+            setTimeout(() => {
+                searchUser();
+            }, 500);
+        });
+    </script>
+</body>
+
+</html>

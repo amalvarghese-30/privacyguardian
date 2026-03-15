@@ -1,0 +1,76 @@
+:root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #11141f;
+    --bg-card: #0d1119;
+    --border-color: #1e293b;
+    --text-primary: #ffffff;
+    --text-secondary: #94a3b8;
+    --accent-green: #10b981;
+    --accent-cyan: #14b8a6;
+    --accent-blue: #2563eb;
+    --accent-purple: #8b5cf6;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --info: #3b82f6;
+}
+
+body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.sidebar {
+    background: var(--bg-secondary);
+    border-right-color: var(--border-color);
+}
+
+.sidebar-header h2 {
+    color: var(--accent-cyan);
+}
+
+.nav-link {
+    color: var(--text-secondary);
+}
+
+.nav-link:hover {
+    background: var(--bg-card);
+    color: var(--accent-cyan);
+}
+
+.nav-link.active {
+    background: var(--accent-green);
+    color: white;
+}
+
+.main-content {
+    background: var(--bg-primary);
+}
+
+.top-bar {
+    background: var(--bg-secondary);
+    border-bottom-color: var(--border-color);
+}
+
+.avatar {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+}
+
+.card {
+    background: var(--bg-card);
+    border-color: var(--border-color);
+}
+
+.btn-outline {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+
+.btn-outline:hover {
+    background: var(--bg-secondary);
+    border-color: var(--accent-cyan);
+}
+
+.loading {
+    color: var(--text-secondary);
+}

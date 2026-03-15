@@ -1,0 +1,5303 @@
+# Folder dump for: C:\BYTECAMP\frontend
+
+## Folder structure
+
+frontend
+├── static
+│   ├── css
+│   │   └── style.css
+│   └── js
+│       ├── admin.js
+│       ├── api.js
+│       ├── auth.js
+│       ├── chatbot.js
+│       ├── consent.js
+│       ├── dashboard.js
+│       ├── pii-viz.js
+│       └── user-data.js
+├── templates
+│   ├── admin.html
+│   ├── chatbot.html
+│   ├── consent.html
+│   ├── dashboard.html
+│   ├── data-mapper.html
+│   ├── index.html
+│   ├── pii-viz.html
+│   └── user-data.html
+├── app.py
+├── privacyGuardian-front.txt
+└── requirements.txt
+
+---
+
+## Files and contents
+
+### app.py
+
+```py
+from flask import Flask, render_template, send_from_directory, jsonify, request, redirect, url_for, session
+import os
+import secrets
+from functools import wraps
+
+app = Flask(__name__, 
+            static_folder='static',
+            template_folder='templates')
+app.secret_key = secrets.token_hex(16)  # For session management (optional now)
+
+# Mock user database (not needed without login, but keep for API responses)
+users = {
+    'admin@example.com': {
+        'password': 'admin123',
+        'name': 'Admin User',
+        'id': 'admin_001'
+    },
+    'user@example.com': {
+        'password': 'user123',
+        'name': 'Test User',
+        'id': 'user_001'
+    }
+}
+
+# Optional: Create a default session for all visitors (if you want to keep user info)
+@app.before_request
+def setup_default_session():
+    if 'user_id' not in session:
+        # Set a default test user
+        session['user_id'] = 'user_001'
+        session['user'] = {
+            'id': 'user_001',
+            'name': 'Test User',
+            'email': 'user@example.com'
+        }
+
+# Routes for HTML pages
+@app.route('/')
+def index():
+    return redirect(url_for('dashboard'))
+
+@app.route('/dashboard')
+def dashboard():
+    return render_template('dashboard.html', user=session.get('user'))
+
+@app.route('/user-data')
+def user_data():
+    return render_template('user-data.html', user=session.get('user'))
+
+@app.route('/admin')
+def admin():
+    return render_template('admin.html', user=session.get('user'))
+
+@app.route('/consent')
+def consent():
+    return render_template('consent.html', user=session.get('user'))
+
+@app.route('/chatbot')
+def chatbot():
+    return render_template('chatbot.html', user=session.get('user'))
+
+@app.route('/pii-viz')
+def pii_viz():
+    return render_template('pii-viz.html', user=session.get('user'))
+
+# API Routes (mock endpoints for frontend)
+@app.route('/api/auth/login', methods=['POST'])
+def api_login():
+    # Still return mock token, but not used
+    data = request.json
+    email = data.get('email')
+    password = data.get('password')
+    
+    user = users.get(email)
+    if user and user['password'] == password:
+        session['user_id'] = user['id']
+        session['user'] = {
+            'id': user['id'],
+            'name': user['name'],
+            'email': email
+        }
+        return jsonify({
+            'access_token': 'mock_token_' + secrets.token_hex(8),
+            'user_id': user['id'],
+            'name': user['name'],
+            'email': email
+        })
+    
+    return jsonify({'detail': 'Invalid credentials'}), 401
+
+@app.route('/api/auth/register', methods=['POST'])
+def api_register():
+    data = request.json
+    user_id = 'user_' + secrets.token_hex(4)
+    return jsonify({
+        'access_token': 'mock_token_' + secrets.token_hex(8),
+        'user_id': user_id,
+        'name': data.get('name'),
+        'email': data.get('email')
+    })
+
+@app.route('/api/stats')
+def api_stats():
+    return jsonify({
+        'totalUsers': 1245,
+        'pendingRequests': 23,
+        'dataLocations': 47,
+        'complianceScore': 92,
+        'activeConsents': 89
+    })
+
+@app.route('/api/data-locations')
+def api_data_locations():
+    return jsonify([
+        {'system': 'MongoDB (Primary)', 'type': 'database', 'records': 1245, 'status': 'active'},
+        {'system': 'AWS S3 Backup', 'type': 'cloud', 'records': 980, 'status': 'active'},
+        {'system': 'PostgreSQL (Analytics)', 'type': 'database', 'records': 3200, 'status': 'active'},
+        {'system': 'Log Files', 'type': 'file', 'records': 15000, 'status': 'active'},
+        {'system': 'Redis Cache', 'type': 'cache', 'records': 450, 'status': 'active'}
+    ])
+
+@app.route('/api/recent-activity')
+def api_recent_activity():
+    from datetime import datetime, timedelta
+    import random
+    
+    activities = []
+    actions = ['delete', 'download', 'view', 'consent']
+    statuses = ['completed', 'pending', 'processing']
+    
+    for i in range(10):
+        activities.append({
+            'userEmail': f'user{i}@example.com',
+            'requestType': random.choice(actions),
+            'status': random.choice(statuses),
+            'systemsCleaned': random.randint(1, 5),
+            'timestamp': (datetime.now() - timedelta(hours=i)).isoformat()
+        })
+    
+    return jsonify(activities)
+
+@app.route('/api/pending-requests')
+def api_pending_requests():
+    return jsonify([
+        {
+            'userEmail': 'john@example.com',
+            'requestType': 'delete',
+            'status': 'pending',
+            'submitted': '2024-03-14T10:30:00Z'
+        },
+        {
+            'userEmail': 'jane@example.com',
+            'requestType': 'download',
+            'status': 'pending',
+            'submitted': '2024-03-14T09:15:00Z'
+        }
+    ])
+
+@app.route('/api/user/<user_id>')
+def api_get_user(user_id):
+    return jsonify({
+        'user_id': user_id,
+        'name': 'Test User',
+        'email': 'user@example.com',
+        'phone': '+919876543210',
+        'aadhaar': '8470 0900 8005',
+        'pan': 'ABCDE1234F',
+        'address': '123 Test Street, Mumbai',
+        'passport': None,
+        'driving_license': None,
+        'account_number': None
+    })
+
+@app.route('/api/delete-user', methods=['POST'])
+def api_delete_user():
+    return jsonify({'status': 'processing', 'message': 'Deletion started'})
+
+@app.route('/api/delete-field', methods=['POST'])
+def api_delete_field():
+    return jsonify({'status': 'processing', 'message': 'Field deletion started'})
+
+@app.route('/api/compliance-logs')
+def api_compliance_logs():
+    return jsonify([
+        {
+            'log_id': 'log_001',
+            'user_id': 'user_001',
+            'user_email': 'user@example.com',
+            'action': 'delete_all',
+            'status': 'completed',
+            'systems_cleaned': 4,
+            'timestamp': '2024-03-14T10:30:00Z'
+        }
+    ])
+
+@app.route('/api/chatbot', methods=['POST'])
+def api_chatbot():
+    data = request.json
+    message = data.get('message', '').lower()
+    
+    if 'delete all' in message:
+        return jsonify({'action': 'delete_all', 'status': 'completed', 'message': 'Deletion initiated'})
+    elif 'delete aadhaar' in message:
+        return jsonify({'action': 'delete_field', 'field': 'aadhaar', 'status': 'completed'})
+    else:
+        return jsonify({'action': 'unknown', 'message': 'Command not recognized'})
+
+@app.route('/api/detect-pii', methods=['POST'])
+def api_detect_pii():
+    data = request.json
+    value = data.get('value', '')
+    
+    import re
+    if re.match(r'^\d{4}\s?\d{4}\s?\d{4}$', value):
+        pii_type = 'aadhaar'
+    elif re.match(r'^[A-Z]{5}[0-9]{4}[A-Z]$', value):
+        pii_type = 'pan'
+    elif re.match(r'^(\+91|0)?[6-9]\d{9}$', value):
+        pii_type = 'phone'
+    elif re.match(r'^[\w\.-]+@[\w\.-]+\.\w+$', value):
+        pii_type = 'email'
+    else:
+        pii_type = 'unknown'
+    
+    return jsonify({'pii_type': pii_type, 'input_value': value})
+
+@app.route('/api/data-map')
+def api_data_map():
+    user_id = request.args.get('user_id', 'user_001')
+    return jsonify({
+        'user': 'user@example.com',
+        'locations': [
+            'MongoDB users',
+            'AWS S3 backup',
+            'PostgreSQL analytics',
+            'Log Files'
+        ]
+    })
+
+@app.route('/api/deletion-requests/stats')
+def api_deletion_stats():
+    return jsonify({
+        'stats': {
+            'pending': 5,
+            'completed': 12,
+            'total': 17
+        }
+    })
+
+@app.route('/api/deletion-requests/pending')
+def api_pending_deletions():
+    return jsonify({
+        'requests': [
+            {
+                'request_id': 'req_001',
+                'user_name': 'John Doe',
+                'user_email': 'john@example.com',
+                'request_type': 'delete_all',
+                'status': 'pending',
+                'created_at': '2024-03-14T10:30:00Z',
+                'systems_affected': ['MongoDB', 'AWS S3']
+            },
+            {
+                'request_id': 'req_002',
+                'user_name': 'Jane Smith',
+                'user_email': 'jane@example.com',
+                'request_type': 'delete_field',
+                'field': 'aadhaar',
+                'status': 'pending',
+                'created_at': '2024-03-14T09:15:00Z',
+                'systems_affected': ['MongoDB', 'PostgreSQL']
+            }
+        ]
+    })
+
+@app.route('/api/deletion-requests/<request_id>/approve', methods=['POST'])
+def api_approve_request(request_id):
+    return jsonify({'status': 'approved', 'request_id': request_id})
+
+@app.route('/api/deletion-requests/<request_id>/reject', methods=['POST'])
+def api_reject_request(request_id):
+    reason = request.args.get('reason', 'No reason provided')
+    return jsonify({'status': 'rejected', 'request_id': request_id, 'reason': reason})
+
+@app.route('/api/deletion-request', methods=['POST'])
+def api_create_deletion_request():
+    data = request.json
+    return jsonify({
+        'success': True,
+        'request': {
+            'request_id': 'req_' + secrets.token_hex(4),
+            'request_type': data.get('request_type'),
+            'field': data.get('field'),
+            'status': 'pending',
+            'created_at': '2024-03-14T12:00:00Z',
+            'systems_affected': ['MongoDB', 'AWS S3', 'PostgreSQL']
+        }
+    })
+
+@app.route('/api/deletion-requests/user/<user_id>')
+def api_user_requests(user_id):
+    return jsonify({
+        'success': True,
+        'requests': [
+            {
+                'request_id': 'req_001',
+                'request_type': 'delete_all',
+                'status': 'pending',
+                'created_at': '2024-03-14T10:30:00Z'
+            }
+        ]
+    })
+
+@app.route('/api/logout', methods=['POST'])
+def api_logout():
+    session.clear()
+    return jsonify({'success': True})
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
+```
+
+### privacyGuardian-front.txt
+
+```txt
+# Folder dump for: C:\BYTECAMP\frontend
+
+## Folder structure
+
+frontend
+├── static
+│   ├── css
+│   │   └── style.css
+│   └── js
+│       ├── admin.js
+│       ├── api.js
+│       ├── auth.js
+│       ├── chatbot.js
+│       ├── consent.js
+│       ├── dashboard.js
+│       ├── pii-viz.js
+│       └── user-data.js
+├── templates
+│   ├── admin.html
+│   ├── chatbot.html
+│   ├── consent.html
+│   ├── dashboard.html
+│   ├── data-mapper.html
+│   ├── index.html
+│   ├── pii-viz.html
+│   └── user-data.html
+├── app.py
+├── privacyGuardian-front.txt
+└── requirements.txt
+
+---
+
+## Files and contents
+
+### app.py
+
+`​``py
+from flask import Flask, render_template, send_from_directory, jsonify, request, redirect, url_for, session
+import os
+import secrets
+from functools import wraps
+
+app = Flask(__name__, 
+            static_folder='static',
+            template_folder='templates')
+app.secret_key = secrets.token_hex(16)  # For session management (optional now)
+
+# Mock user database (not needed without login, but keep for API responses)
+users = {
+    'admin@example.com': {
+        'password': 'admin123',
+        'name': 'Admin User',
+        'id': 'admin_001'
+    },
+    'user@example.com': {
+        'password': 'user123',
+        'name': 'Test User',
+        'id': 'user_001'
+    }
+}
+
+# Optional: Create a default session for all visitors (if you want to keep user info)
+@app.before_request
+def setup_default_session():
+    if 'user_id' not in session:
+        # Set a default test user
+        session['user_id'] = 'user_001'
+        session['user'] = {
+            'id': 'user_001',
+            'name': 'Test User',
+            'email': 'user@example.com'
+        }
+
+# Routes for HTML pages
+@app.route('/')
+def index():
+    return redirect(url_for('dashboard'))
+
+@app.route('/dashboard')
+def dashboard():
+    return render_template('dashboard.html', user=session.get('user'))
+
+@app.route('/user-data')
+def user_data():
+    return render_template('user-data.html', user=session.get('user'))
+
+@app.route('/admin')
+def admin():
+    return render_template('admin.html', user=session.get('user'))
+
+@app.route('/consent')
+def consent():
+    return render_template('consent.html', user=session.get('user'))
+
+@app.route('/chatbot')
+def chatbot():
+    return render_template('chatbot.html', user=session.get('user'))
+
+@app.route('/pii-viz')
+def pii_viz():
+    return render_template('pii-viz.html', user=session.get('user'))
+
+# API Routes (mock endpoints for frontend)
+@app.route('/api/auth/login', methods=['POST'])
+def api_login():
+    # Still return mock token, but not used
+    data = request.json
+    email = data.get('email')
+    password = data.get('password')
+    
+    user = users.get(email)
+    if user and user['password'] == password:
+        session['user_id'] = user['id']
+        session['user'] = {
+            'id': user['id'],
+            'name': user['name'],
+            'email': email
+        }
+        return jsonify({
+            'access_token': 'mock_token_' + secrets.token_hex(8),
+            'user_id': user['id'],
+            'name': user['name'],
+            'email': email
+        })
+    
+    return jsonify({'detail': 'Invalid credentials'}), 401
+
+@app.route('/api/auth/register', methods=['POST'])
+def api_register():
+    data = request.json
+    user_id = 'user_' + secrets.token_hex(4)
+    return jsonify({
+        'access_token': 'mock_token_' + secrets.token_hex(8),
+        'user_id': user_id,
+        'name': data.get('name'),
+        'email': data.get('email')
+    })
+
+@app.route('/api/stats')
+def api_stats():
+    return jsonify({
+        'totalUsers': 1245,
+        'pendingRequests': 23,
+        'dataLocations': 47,
+        'complianceScore': 92,
+        'activeConsents': 89
+    })
+
+@app.route('/api/data-locations')
+def api_data_locations():
+    return jsonify([
+        {'system': 'MongoDB (Primary)', 'type': 'database', 'records': 1245, 'status': 'active'},
+        {'system': 'AWS S3 Backup', 'type': 'cloud', 'records': 980, 'status': 'active'},
+        {'system': 'PostgreSQL (Analytics)', 'type': 'database', 'records': 3200, 'status': 'active'},
+        {'system': 'Log Files', 'type': 'file', 'records': 15000, 'status': 'active'},
+        {'system': 'Redis Cache', 'type': 'cache', 'records': 450, 'status': 'active'}
+    ])
+
+@app.route('/api/recent-activity')
+def api_recent_activity():
+    from datetime import datetime, timedelta
+    import random
+    
+    activities = []
+    actions = ['delete', 'download', 'view', 'consent']
+    statuses = ['completed', 'pending', 'processing']
+    
+    for i in range(10):
+        activities.append({
+            'userEmail': f'user{i}@example.com',
+            'requestType': random.choice(actions),
+            'status': random.choice(statuses),
+            'systemsCleaned': random.randint(1, 5),
+            'timestamp': (datetime.now() - timedelta(hours=i)).isoformat()
+        })
+    
+    return jsonify(activities)
+
+@app.route('/api/pending-requests')
+def api_pending_requests():
+    return jsonify([
+        {
+            'userEmail': 'john@example.com',
+            'requestType': 'delete',
+            'status': 'pending',
+            'submitted': '2024-03-14T10:30:00Z'
+        },
+        {
+            'userEmail': 'jane@example.com',
+            'requestType': 'download',
+            'status': 'pending',
+            'submitted': '2024-03-14T09:15:00Z'
+        }
+    ])
+
+@app.route('/api/user/<user_id>')
+def api_get_user(user_id):
+    return jsonify({
+        'user_id': user_id,
+        'name': 'Test User',
+        'email': 'user@example.com',
+        'phone': '+919876543210',
+        'aadhaar': '8470 0900 8005',
+        'pan': 'ABCDE1234F',
+        'address': '123 Test Street, Mumbai',
+        'passport': None,
+        'driving_license': None,
+        'account_number': None
+    })
+
+@app.route('/api/delete-user', methods=['POST'])
+def api_delete_user():
+    return jsonify({'status': 'processing', 'message': 'Deletion started'})
+
+@app.route('/api/delete-field', methods=['POST'])
+def api_delete_field():
+    return jsonify({'status': 'processing', 'message': 'Field deletion started'})
+
+@app.route('/api/compliance-logs')
+def api_compliance_logs():
+    return jsonify([
+        {
+            'log_id': 'log_001',
+            'user_id': 'user_001',
+            'user_email': 'user@example.com',
+            'action': 'delete_all',
+            'status': 'completed',
+            'systems_cleaned': 4,
+            'timestamp': '2024-03-14T10:30:00Z'
+        }
+    ])
+
+@app.route('/api/chatbot', methods=['POST'])
+def api_chatbot():
+    data = request.json
+    message = data.get('message', '').lower()
+    
+    if 'delete all' in message:
+        return jsonify({'action': 'delete_all', 'status': 'completed', 'message': 'Deletion initiated'})
+    elif 'delete aadhaar' in message:
+        return jsonify({'action': 'delete_field', 'field': 'aadhaar', 'status': 'completed'})
+    else:
+        return jsonify({'action': 'unknown', 'message': 'Command not recognized'})
+
+@app.route('/api/detect-pii', methods=['POST'])
+def api_detect_pii():
+    data = request.json
+    value = data.get('value', '')
+    
+    import re
+    if re.match(r'^\d{4}\s?\d{4}\s?\d{4}$', value):
+        pii_type = 'aadhaar'
+    elif re.match(r'^[A-Z]{5}[0-9]{4}[A-Z]$', value):
+        pii_type = 'pan'
+    elif re.match(r'^(\+91|0)?[6-9]\d{9}$', value):
+        pii_type = 'phone'
+    elif re.match(r'^[\w\.-]+@[\w\.-]+\.\w+$', value):
+        pii_type = 'email'
+    else:
+        pii_type = 'unknown'
+    
+    return jsonify({'pii_type': pii_type, 'input_value': value})
+
+@app.route('/api/data-map')
+def api_data_map():
+    user_id = request.args.get('user_id', 'user_001')
+    return jsonify({
+        'user': 'user@example.com',
+        'locations': [
+            'MongoDB users',
+            'AWS S3 backup',
+            'PostgreSQL analytics',
+            'Log Files'
+        ]
+    })
+
+@app.route('/api/deletion-requests/stats')
+def api_deletion_stats():
+    return jsonify({
+        'stats': {
+            'pending': 5,
+            'completed': 12,
+            'total': 17
+        }
+    })
+
+@app.route('/api/deletion-requests/pending')
+def api_pending_deletions():
+    return jsonify({
+        'requests': [
+            {
+                'request_id': 'req_001',
+                'user_name': 'John Doe',
+                'user_email': 'john@example.com',
+                'request_type': 'delete_all',
+                'status': 'pending',
+                'created_at': '2024-03-14T10:30:00Z',
+                'systems_affected': ['MongoDB', 'AWS S3']
+            },
+            {
+                'request_id': 'req_002',
+                'user_name': 'Jane Smith',
+                'user_email': 'jane@example.com',
+                'request_type': 'delete_field',
+                'field': 'aadhaar',
+                'status': 'pending',
+                'created_at': '2024-03-14T09:15:00Z',
+                'systems_affected': ['MongoDB', 'PostgreSQL']
+            }
+        ]
+    })
+
+@app.route('/api/deletion-requests/<request_id>/approve', methods=['POST'])
+def api_approve_request(request_id):
+    return jsonify({'status': 'approved', 'request_id': request_id})
+
+@app.route('/api/deletion-requests/<request_id>/reject', methods=['POST'])
+def api_reject_request(request_id):
+    reason = request.args.get('reason', 'No reason provided')
+    return jsonify({'status': 'rejected', 'request_id': request_id, 'reason': reason})
+
+@app.route('/api/deletion-request', methods=['POST'])
+def api_create_deletion_request():
+    data = request.json
+    return jsonify({
+        'success': True,
+        'request': {
+            'request_id': 'req_' + secrets.token_hex(4),
+            'request_type': data.get('request_type'),
+            'field': data.get('field'),
+            'status': 'pending',
+            'created_at': '2024-03-14T12:00:00Z',
+            'systems_affected': ['MongoDB', 'AWS S3', 'PostgreSQL']
+        }
+    })
+
+@app.route('/api/deletion-requests/user/<user_id>')
+def api_user_requests(user_id):
+    return jsonify({
+        'success': True,
+        'requests': [
+            {
+                'request_id': 'req_001',
+                'request_type': 'delete_all',
+                'status': 'pending',
+                'created_at': '2024-03-14T10:30:00Z'
+            }
+        ]
+    })
+
+@app.route('/api/logout', methods=['POST'])
+def api_logout():
+    session.clear()
+    return jsonify({'success': True})
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
+```
+
+### requirements.txt
+
+```txt
+Flask==2.3.3
+Flask-CORS==4.0.0
+python-dotenv==1.0.0
+requests==2.31.0
+gunicorn==21.2.0
+Werkzeug==2.3.7
+Jinja2==3.1.2
+itsdangerous==2.1.2
+click==8.1.7
+blinker==1.6.2
+```
+
+### static\css\style.css
+
+```css
+/* Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary-color: #2563eb;
+    --primary-dark: #1d4ed8;
+    --secondary-color: #64748b;
+    --success-color: #10b981;
+    --danger-color: #ef4444;
+    --warning-color: #f59e0b;
+    --background-color: #f1f5f9;
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --border-color: #e2e8f0;
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    background-color: var(--background-color);
+    color: var(--text-primary);
+    line-height: 1.5;
+}
+
+/* Layout */
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 260px;
+    background: white;
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    height: 100vh;
+}
+
+.sidebar-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.sidebar-header h2 {
+    color: var(--primary-color);
+    font-size: 1.25rem;
+}
+
+.sidebar-nav {
+    flex: 1;
+    padding: 1.5rem 0;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1.5rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.nav-link:hover {
+    background-color: #f8fafc;
+    color: var(--primary-color);
+}
+
+.nav-link.active {
+    background-color: #eff6ff;
+    color: var(--primary-color);
+    border-right: 3px solid var(--primary-color);
+}
+
+.sidebar-footer {
+    padding: 1.5rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.compliance-badge {
+    background: #f8fafc;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin-top: 1rem;
+}
+
+.compliance-badge h3 {
+    color: var(--primary-color);
+    font-size: 1.5rem;
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    margin-left: 260px;
+}
+
+/* Top Bar */
+.top-bar {
+    background: white;
+    padding: 1rem 2rem;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.top-bar h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+/* Content Area */
+.content {
+    padding: 2rem;
+}
+
+/* Cards */
+.card {
+    background: white;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 1.5rem;
+}
+
+.card h3 {
+    margin-bottom: 1rem;
+    color: var(--text-primary);
+    font-size: 1.125rem;
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    box-shadow: var(--card-shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.stat-card .stat-content {
+    flex: 1;
+}
+
+.stat-card .stat-content h3 {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+.stat-card .stat-content .stat-value {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.stat-card .stat-icon {
+    width: 48px;
+    height: 48px;
+    background: #eff6ff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-color);
+    font-size: 1.5rem;
+}
+
+/* Charts */
+.charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.activity-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+}
+
+/* Tables */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    text-align: left;
+    padding: 0.75rem;
+    background: #f8fafc;
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 0.875rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.data-table tr:hover {
+    background: #f8fafc;
+}
+
+/* Buttons */
+.btn {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-primary {
+    background: var(--primary-color);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+}
+
+.btn-secondary {
+    background: var(--secondary-color);
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #475569;
+}
+
+.btn-danger {
+    background: var(--danger-color);
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #dc2626;
+}
+
+.btn-outline {
+    border: 1px solid var(--border-color);
+    background: white;
+    color: var(--text-primary);
+}
+
+.btn-outline:hover {
+    background: #f8fafc;
+}
+
+.btn-success {
+    background: var(--success-color);
+    color: white;
+}
+
+.btn-success:hover {
+    background: #059669;
+}
+
+/* Forms */
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.625rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+/* Auth Pages */
+.auth-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--primary-color), #7c3aed);
+}
+
+.auth-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.auth-header h1 {
+    font-size: 2rem;
+    background: linear-gradient(45deg, var(--primary-color), #7c3aed);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.5rem;
+}
+
+.auth-header p {
+    color: var(--text-secondary);
+}
+
+/* Status Badges */
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.badge-success {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.badge-warning {
+    background: #fed7aa;
+    color: #92400e;
+}
+
+.badge-danger {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-info {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal.show {
+    display: flex;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 0.5rem;
+    padding: 2rem;
+    max-width: 500px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalSlideIn 0.3s ease-out;
+}
+
+@keyframes modalSlideIn {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Loading States */
+.loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    color: var(--text-secondary);
+}
+
+.loading::after {
+    content: '';
+    width: 20px;
+    height: 20px;
+    margin-left: 10px;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--primary-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Action Bar */
+.action-bar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 0;
+        display: none;
+    }
+    
+    .main-content {
+        margin-left: 0;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .charts-row,
+    .activity-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .content {
+        padding: 1rem;
+    }
+    
+    .top-bar {
+        padding: 1rem;
+    }
+}
+
+/* Utilities */
+.text-success { color: var(--success-color); }
+.text-danger { color: var(--danger-color); }
+.text-warning { color: var(--warning-color); }
+.text-primary { color: var(--primary-color); }
+.text-secondary { color: var(--text-secondary); }
+
+.bg-success { background: #d1fae5; }
+.bg-danger { background: #fee2e2; }
+.bg-warning { background: #fed7aa; }
+.bg-primary { background: #dbeafe; }
+
+.mb-1 { margin-bottom: 0.5rem; }
+.mb-2 { margin-bottom: 1rem; }
+.mb-3 { margin-bottom: 1.5rem; }
+.mb-4 { margin-bottom: 2rem; }
+
+.mt-1 { margin-top: 0.5rem; }
+.mt-2 { margin-top: 1rem; }
+.mt-3 { margin-top: 1.5rem; }
+.mt-4 { margin-top: 2rem; }
+
+.p-1 { padding: 0.5rem; }
+.p-2 { padding: 1rem; }
+.p-3 { padding: 1.5rem; }
+.p-4 { padding: 2rem; }
+
+.text-center { text-align: center; }
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-1 { gap: 0.5rem; }
+.gap-2 { gap: 1rem; }
+```
+
+### static\js\admin.js
+
+```js
+// Admin panel functionality
+
+// State
+let currentTab = 'pending';
+let pendingRequests = [];
+let allRequests = [];
+let logs = [];
+
+// Initialize admin panel
+document.addEventListener('DOMContentLoaded', () => {
+    if (!window.location.pathname.includes('admin')) return;
+
+    loadAdminStats();
+    loadPendingRequests();
+    loadAllRequests();
+    loadComplianceLogs();
+
+    // Setup refresh interval
+    setInterval(refreshAdminData, 30000);
+});
+
+// Load admin stats
+async function loadAdminStats() {
+    try {
+        const [stats, pending] = await Promise.all([
+            api.getDeletionStats(),
+            api.getPendingDeletions()
+        ]);
+
+        document.getElementById('pendingCount').textContent = stats.stats?.pending || pending.requests?.length || 0;
+        
+        // Calculate other stats (mock data for now)
+        document.getElementById('approvedCount').textContent = '8';
+        document.getElementById('totalUsers').textContent = '1,245';
+        document.getElementById('completionRate').textContent = '94%';
+
+    } catch (error) {
+        console.error('Error loading admin stats:', error);
+        document.getElementById('pendingCount').textContent = 'Error';
+    }
+}
+
+// Load pending requests
+async function loadPendingRequests() {
+    const container = document.getElementById('pendingRequestsContainer');
+    if (!container) return;
+
+    try {
+        const data = await api.getPendingDeletions();
+        pendingRequests = data.requests || [];
+
+        renderPendingRequests();
+    } catch (error) {
+        container.innerHTML = `<div class="error">Error loading requests: ${error.message}</div>`;
+    }
+}
+
+// Render pending requests
+function renderPendingRequests() {
+    const container = document.getElementById('pendingRequestsContainer');
+    if (!container) return;
+
+    if (pendingRequests.length === 0) {
+        container.innerHTML = '<div class="text-secondary" style="padding: 2rem; text-align: center;">No pending requests</div>';
+        return;
+    }
+
+    let html = '';
+    pendingRequests.forEach(req => {
+        const date = new Date(req.created_at || req.submitted).toLocaleString();
+        const systems = req.systems_affected || ['MongoDB', 'AWS S3'];
+
+        html += `
+            <div class="request-card pending" data-request-id="${req.request_id}">
+                <div class="request-header">
+                    <span class="request-user">${req.user_name || req.userEmail || 'Unknown User'}</span>
+                    <span class="badge badge-warning">${req.request_type || 'unknown'}</span>
+                </div>
+                <div class="request-meta">
+                    <span>📅 ${date}</span>
+                    ${req.field ? `<span>🔍 Field: ${req.field}</span>` : ''}
+                </div>
+                <div class="systems-affected">
+                    ${systems.map(s => `<span class="system-tag">${s}</span>`).join('')}
+                </div>
+                <div class="request-actions">
+                    <button class="btn btn-success btn-sm" onclick="approveRequest('${req.request_id}')">✓ Approve</button>
+                    <button class="btn btn-danger btn-sm" onclick="showRejectionModal('${req.request_id}')">✗ Reject</button>
+                </div>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+// Load all requests
+async function loadAllRequests() {
+    const container = document.getElementById('allRequestsContainer');
+    if (!container) return;
+
+    try {
+        // Mock data for now
+        allRequests = [
+            ...pendingRequests,
+            {
+                request_id: 'req_completed_1',
+                user_name: 'Alice Johnson',
+                user_email: 'alice@example.com',
+                request_type: 'delete_all',
+                status: 'completed',
+                created_at: new Date(Date.now() - 86400000).toISOString(),
+                systems_affected: ['MongoDB', 'AWS S3']
+            },
+            {
+                request_id: 'req_completed_2',
+                user_name: 'Bob Smith',
+                user_email: 'bob@example.com',
+                request_type: 'delete_field',
+                field: 'aadhaar',
+                status: 'completed',
+                created_at: new Date(Date.now() - 172800000).toISOString(),
+                systems_affected: ['PostgreSQL']
+            }
+        ];
+
+        renderAllRequests();
+    } catch (error) {
+        container.innerHTML = `<div class="error">Error loading requests: ${error.message}</div>`;
+    }
+}
+
+// Render all requests
+function renderAllRequests() {
+    const container = document.getElementById('allRequestsContainer');
+    if (!container) return;
+
+    if (allRequests.length === 0) {
+        container.innerHTML = '<div class="text-secondary" style="padding: 2rem; text-align: center;">No requests found</div>';
+        return;
+    }
+
+    let html = '';
+    allRequests.forEach(req => {
+        const date = new Date(req.created_at || req.submitted).toLocaleString();
+        const statusClass = req.status === 'pending' ? 'badge-warning' : 
+                           req.status === 'completed' ? 'badge-success' : 'badge-danger';
+
+        html += `
+            <div class="request-card ${req.status || 'pending'}" data-request-id="${req.request_id}">
+                <div class="request-header">
+                    <span class="request-user">${req.user_name || req.userEmail || 'Unknown User'}</span>
+                    <span class="badge ${statusClass}">${req.status || 'pending'}</span>
+                </div>
+                <div class="request-meta">
+                    <span>📅 ${date}</span>
+                    <span>📋 ${req.request_type || 'unknown'}</span>
+                    ${req.field ? `<span>🔍 ${req.field}</span>` : ''}
+                </div>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+// Load compliance logs
+async function loadComplianceLogs() {
+    const container = document.getElementById('logsContainer');
+    if (!container) return;
+
+    try {
+        const data = await api.getComplianceLogs();
+        logs = data || [];
+
+        renderComplianceLogs();
+    } catch (error) {
+        container.innerHTML = `<div class="error">Error loading logs: ${error.message}</div>`;
+    }
+}
+
+// Render compliance logs
+function renderComplianceLogs() {
+    const container = document.getElementById('logsContainer');
+    if (!container) return;
+
+    if (logs.length === 0) {
+        container.innerHTML = '<div class="text-secondary" style="padding: 2rem; text-align: center;">No logs available</div>';
+        return;
+    }
+
+    let html = '<table class="data-table"><thead><tr><th>User</th><th>Action</th><th>Systems</th><th>Status</th><th>Timestamp</th></tr></thead><tbody>';
+
+    logs.forEach(log => {
+        const date = new Date(log.timestamp).toLocaleString();
+        const statusClass = log.status === 'completed' ? 'badge-success' : 'badge-warning';
+
+        html += `
+            <tr>
+                <td>${log.user_email || 'Unknown'}</td>
+                <td>${log.action}</td>
+                <td>${log.systems_cleaned || 0} systems</td>
+                <td><span class="badge ${statusClass}">${log.status}</span></td>
+                <td>${date}</td>
+            </tr>
+        `;
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+}
+
+// Approve request
+async function approveRequest(requestId) {
+    if (!confirm('Are you sure you want to approve this deletion request?')) return;
+
+    try {
+        await api.approveDeletionRequest(requestId);
+        
+        // Update UI
+        const requestCard = document.querySelector(`.request-card[data-request-id="${requestId}"]`);
+        if (requestCard) {
+            requestCard.classList.remove('pending');
+            requestCard.classList.add('approved');
+            requestCard.querySelector('.badge').textContent = 'approved';
+            requestCard.querySelector('.badge').className = 'badge badge-success';
+            
+            // Remove action buttons
+            const actions = requestCard.querySelector('.request-actions');
+            if (actions) actions.remove();
+        }
+
+        // Remove from pending requests
+        pendingRequests = pendingRequests.filter(r => r.request_id !== requestId);
+        
+        addToLogs(`Request ${requestId} approved`);
+        
+        alert('Request approved successfully');
+    } catch (error) {
+        alert(`Error approving request: ${error.message}`);
+    }
+}
+
+// Rejection modal
+let currentRejectRequestId = null;
+
+function showRejectionModal(requestId) {
+    currentRejectRequestId = requestId;
+    const modal = document.getElementById('rejectionModal');
+    if (modal) {
+        modal.style.display = 'flex';
+    }
+}
+
+function closeRejectionModal() {
+    const modal = document.getElementById('rejectionModal');
+    if (modal) {
+        modal.style.display = 'none';
+        document.getElementById('rejectionReason').value = '';
+    }
+    currentRejectRequestId = null;
+}
+
+async function confirmRejection() {
+    const reason = document.getElementById('rejectionReason').value.trim();
+    if (!reason) {
+        alert('Please provide a reason for rejection');
+        return;
+    }
+
+    if (!currentRejectRequestId) return;
+
+    try {
+        await api.rejectDeletionRequest(currentRejectRequestId, reason);
+        
+        // Update UI
+        const requestCard = document.querySelector(`.request-card[data-request-id="${currentRejectRequestId}"]`);
+        if (requestCard) {
+            requestCard.classList.remove('pending');
+            requestCard.classList.add('rejected');
+            requestCard.querySelector('.badge').textContent = 'rejected';
+            requestCard.querySelector('.badge').className = 'badge badge-danger';
+            
+            // Show reason
+            const reasonDiv = document.createElement('div');
+            reasonDiv.className = 'rejection-reason';
+            reasonDiv.style.marginTop = '0.5rem';
+            reasonDiv.style.padding = '0.5rem';
+            reasonDiv.style.background = '#fee2e2';
+            reasonDiv.style.borderRadius = '0.25rem';
+            reasonDiv.style.fontSize = '0.875rem';
+            reasonDiv.textContent = `Rejection reason: ${reason}`;
+            requestCard.appendChild(reasonDiv);
+            
+            // Remove action buttons
+            const actions = requestCard.querySelector('.request-actions');
+            if (actions) actions.remove();
+        }
+
+        // Remove from pending requests
+        pendingRequests = pendingRequests.filter(r => r.request_id !== currentRejectRequestId);
+        
+        addToLogs(`Request ${currentRejectRequestId} rejected: ${reason}`);
+        
+        closeRejectionModal();
+        alert('Request rejected successfully');
+    } catch (error) {
+        alert(`Error rejecting request: ${error.message}`);
+    }
+}
+
+// Add entry to logs
+function addToLogs(message) {
+    console.log('Log:', message);
+    // In a real app, this would update the logs in the UI
+}
+
+// Switch tabs
+function switchTab(tab) {
+    currentTab = tab;
+
+    // Update tab styling
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('active');
+
+    // Show/hide sections
+    document.getElementById('pendingSection').style.display = tab === 'pending' ? 'block' : 'none';
+    document.getElementById('allSection').style.display = tab === 'all' ? 'block' : 'none';
+    document.getElementById('logsSection').style.display = tab === 'logs' ? 'block' : 'none';
+
+    // Refresh data if needed
+    if (tab === 'all' && allRequests.length === 0) {
+        loadAllRequests();
+    } else if (tab === 'logs' && logs.length === 0) {
+        loadComplianceLogs();
+    }
+}
+
+// Refresh all admin data
+async function refreshAdminData() {
+    await loadAdminStats();
+    await loadPendingRequests();
+    if (currentTab === 'all') {
+        await loadAllRequests();
+    } else if (currentTab === 'logs') {
+        await loadComplianceLogs();
+    }
+}
+
+// Export for HTML onclick handlers
+window.switchTab = switchTab;
+window.approveRequest = approveRequest;
+window.showRejectionModal = showRejectionModal;
+window.closeRejectionModal = closeRejectionModal;
+window.confirmRejection = confirmRejection;
+```
+
+### static\js\api.js
+
+```js
+// API Configuration
+const API_BASE_URL = '';  // Empty for same-origin requests with Flask
+
+// API Service class to handle all backend calls
+class ApiService {
+    constructor() {
+        this.baseUrl = API_BASE_URL;
+    }
+
+    // Generic request method with authentication
+    async request(endpoint, options = {}) {
+        const url = `${this.baseUrl}${endpoint}`;
+        
+        const defaultOptions = {
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            credentials: 'same-origin'  // Include cookies for session auth
+        };
+
+        const mergedOptions = {
+            ...defaultOptions,
+            ...options,
+            headers: {
+                ...defaultOptions.headers,
+                ...options.headers
+            }
+        };
+
+        try {
+            const response = await fetch(url, mergedOptions);
+            
+            // Handle 401 Unauthorized - redirect to login
+            if (response.status === 401) {
+                window.location.href = '/login';
+                throw new Error('Session expired. Please login again.');
+            }
+
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.detail || data.message || 'API request failed');
+            }
+            
+            return data;
+        } catch (error) {
+            console.error(`API Error (${endpoint}):`, error);
+            throw error;
+        }
+    }
+
+    // Auth endpoints
+    async login(email, password) {
+        return this.request('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+        });
+    }
+
+    async register(userData) {
+        return this.request('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify(userData)
+        });
+    }
+
+    async logout() {
+        return this.request('/api/logout', {
+            method: 'POST'
+        });
+    }
+
+    // Dashboard stats
+    async getStats() {
+        return this.request('/api/stats');
+    }
+
+    async getDataLocations() {
+        return this.request('/api/data-locations');
+    }
+
+    async getRecentActivity() {
+        return this.request('/api/recent-activity');
+    }
+
+    async getPendingRequests() {
+        return this.request('/api/pending-requests');
+    }
+
+    // User data endpoints
+    async getUserData(userId) {
+        return this.request(`/api/user/${userId}`);
+    }
+
+    async deleteUser() {
+        return this.request('/api/delete-user', {
+            method: 'POST'
+        });
+    }
+
+    async deleteField(field) {
+        return this.request('/api/delete-field', {
+            method: 'POST',
+            body: JSON.stringify({ field })
+        });
+    }
+
+    // Admin endpoints
+    async getComplianceLogs() {
+        return this.request('/api/compliance-logs');
+    }
+
+    async getDeletionStats() {
+        return this.request('/api/deletion-requests/stats');
+    }
+
+    async getPendingDeletions() {
+        return this.request('/api/deletion-requests/pending');
+    }
+
+    async approveDeletionRequest(requestId) {
+        return this.request(`/api/deletion-requests/${requestId}/approve`, {
+            method: 'POST'
+        });
+    }
+
+    async rejectDeletionRequest(requestId, reason) {
+        return this.request(`/api/deletion-requests/${requestId}/reject?reason=${encodeURIComponent(reason)}`, {
+            method: 'POST'
+        });
+    }
+
+    async createDeletionRequest(data) {
+        return this.request('/api/deletion-request', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    async getUserRequests(userId) {
+        return this.request(`/api/deletion-requests/user/${userId}`);
+    }
+
+    // PII endpoints
+    async detectPII(value) {
+        return this.request('/api/detect-pii', {
+            method: 'POST',
+            body: JSON.stringify({ value })
+        });
+    }
+
+    // Chatbot
+    async sendChatMessage(message) {
+        return this.request('/api/chatbot', {
+            method: 'POST',
+            body: JSON.stringify({ message })
+        });
+    }
+
+    // Data map
+    async getDataMap(userId) {
+        return this.request(`/api/data-map?user_id=${userId}`);
+    }
+}
+
+// Create global API instance
+const api = new ApiService();
+
+// Export for use in other files
+window.api = api;
+```
+
+### static\js\auth.js
+
+```js
+// Authentication and session management
+
+// Check if user is logged in
+function checkAuth() {
+    // In a real app, you might want to verify the session with the server
+    // For this mock, we'll check if we have user data in sessionStorage
+    const userStr = sessionStorage.getItem('user');
+    if (!userStr) {
+        // Don't redirect if already on login or register page
+        const currentPath = window.location.pathname;
+        if (!currentPath.includes('login') && !currentPath.includes('register')) {
+            window.location.href = '/login';
+            return false;
+        }
+    }
+    return true;
+}
+
+// Login function
+async function login(email, password) {
+    try {
+        const response = await api.login(email, password);
+        
+        // Store user data in sessionStorage
+        sessionStorage.setItem('user', JSON.stringify({
+            id: response.user_id,
+            name: response.name,
+            email: response.email,
+            token: response.access_token
+        }));
+        
+        // Update UI if needed
+        updateUserInfo();
+        
+        return { success: true, data: response };
+    } catch (error) {
+        console.error('Login failed:', error);
+        return { success: false, error: error.message };
+    }
+}
+
+// Register function
+async function register(name, email, password) {
+    try {
+        const response = await api.register({ name, email, password });
+        
+        // Store user data in sessionStorage
+        sessionStorage.setItem('user', JSON.stringify({
+            id: response.user_id,
+            name: response.name,
+            email: response.email,
+            token: response.access_token
+        }));
+        
+        updateUserInfo();
+        
+        return { success: true, data: response };
+    } catch (error) {
+        console.error('Registration failed:', error);
+        return { success: false, error: error.message };
+    }
+}
+
+// Logout function
+async function logout() {
+    try {
+        await api.logout();
+    } catch (error) {
+        console.error('Logout error:', error);
+    } finally {
+        // Clear session storage regardless of API response
+        sessionStorage.removeItem('user');
+        window.location.href = '/login';
+    }
+}
+
+// Get current user
+function getCurrentUser() {
+    const userStr = sessionStorage.getItem('user');
+    if (!userStr) return null;
+    
+    try {
+        return JSON.parse(userStr);
+    } catch {
+        return null;
+    }
+}
+
+// Update user info in UI
+function updateUserInfo() {
+    const user = getCurrentUser();
+    if (!user) return;
+
+    // Update all elements with user info
+    const userNameElements = document.querySelectorAll('#userName, #topBarUserName');
+    userNameElements.forEach(el => {
+        if (el) el.textContent = user.name || 'User';
+    });
+
+    // Update avatar with first letter of name
+    const avatarElements = document.querySelectorAll('.avatar');
+    avatarElements.forEach(el => {
+        if (el && user.name) {
+            el.textContent = user.name.charAt(0).toUpperCase();
+        }
+    });
+}
+
+// Setup auth on page load
+document.addEventListener('DOMContentLoaded', () => {
+    // Check authentication unless on login or register page
+    const currentPath = window.location.pathname;
+    if (!currentPath.includes('login') && !currentPath.includes('register')) {
+        if (!checkAuth()) return;
+    }
+
+    // Update user info
+    updateUserInfo();
+
+    // Setup logout button if it exists
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            logout();
+        });
+    }
+
+    // Setup login form if it exists
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorEl = document.getElementById('loginError');
+            const submitBtn = loginForm.querySelector('button[type="submit"]');
+            
+            // Disable button and show loading
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Logging in...';
+            
+            const result = await login(email, password);
+            
+            if (result.success) {
+                window.location.href = '/dashboard';
+            } else {
+                // Show error
+                if (errorEl) {
+                    errorEl.textContent = result.error || 'Login failed. Please try again.';
+                    errorEl.style.display = 'block';
+                }
+                
+                // Re-enable button
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
+            }
+        });
+    }
+
+    // Setup register form if it exists
+    const registerForm = document.getElementById('registerForm');
+    if (registerForm) {
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const errorEl = document.getElementById('registerError');
+            const submitBtn = registerForm.querySelector('button[type="submit"]');
+            
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                if (errorEl) {
+                    errorEl.textContent = 'Passwords do not match';
+                    errorEl.style.display = 'block';
+                }
+                return;
+            }
+            
+            // Disable button and show loading
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating account...';
+            
+            const result = await register(name, email, password);
+            
+            if (result.success) {
+                window.location.href = '/dashboard';
+            } else {
+                // Show error
+                if (errorEl) {
+                    errorEl.textContent = result.error || 'Registration failed. Please try again.';
+                    errorEl.style.display = 'block';
+                }
+                
+                // Re-enable button
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Register';
+            }
+        });
+    }
+});
+
+// Export functions for use in other files
+window.auth = {
+    login,
+    register,
+    logout,
+    getCurrentUser,
+    checkAuth,
+    updateUserInfo
+};
+```
+
+### static\js\chatbot.js
+
+```js
+// Chatbot functionality
+
+let messageHistory = [];
+
+// Initialize chatbot
+document.addEventListener('DOMContentLoaded', () => {
+    if (!window.location.pathname.includes('chatbot')) return;
+
+    const chatInput = document.getElementById('chatInput');
+    if (chatInput) {
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    }
+});
+
+// Send message
+async function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const sendButton = document.getElementById('sendButton');
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    // Clear input
+    input.value = '';
+
+    // Add user message to chat
+    addMessage(message, 'user');
+
+    // Disable input while processing
+    input.disabled = true;
+    sendButton.disabled = true;
+
+    // Show typing indicator
+    showTypingIndicator();
+
+    try {
+        // Send to API
+        const response = await api.sendChatMessage(message);
+        
+        // Remove typing indicator
+        hideTypingIndicator();
+
+        // Process response
+        await processBotResponse(response, message);
+    } catch (error) {
+        // Remove typing indicator
+        hideTypingIndicator();
+        
+        // Show error message
+        addMessage('Sorry, I encountered an error. Please try again.', 'bot');
+        console.error('Chat error:', error);
+    } finally {
+        // Re-enable input
+        input.disabled = false;
+        sendButton.disabled = false;
+        input.focus();
+    }
+}
+
+// Add message to chat
+function addMessage(text, sender, options = {}) {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${sender}`;
+
+    let messageContent = `<div class="message-content">${text}`;
+
+    // Add quick responses if provided
+    if (options.quickResponses && options.quickResponses.length > 0) {
+        messageContent += '<div class="quick-responses">';
+        options.quickResponses.forEach(response => {
+            messageContent += `<span class="quick-response" onclick="quickResponse('${response}')">${response}</span>`;
+        });
+        messageContent += '</div>';
+    }
+
+    // Add suggested actions if provided
+    if (options.suggestedActions && options.suggestedActions.length > 0) {
+        messageContent += '<div class="suggested-actions">';
+        options.suggestedActions.forEach(action => {
+            messageContent += `<span class="suggested-action" onclick="suggestAction('${action}')">${action}</span>`;
+        });
+        messageContent += '</div>';
+    }
+
+    messageContent += '</div>';
+    messageDiv.innerHTML = messageContent;
+
+    chatMessages.appendChild(messageDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    // Add to history
+    messageHistory.push({ text, sender, timestamp: new Date() });
+}
+
+// Show typing indicator
+function showTypingIndicator() {
+    const chatMessages = document.getElementById('chatMessages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message bot';
+    typingDiv.id = 'typingIndicator';
+    typingDiv.innerHTML = `
+        <div class="typing-indicator">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+        </div>
+    `;
+    chatMessages.appendChild(typingDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// Hide typing indicator
+function hideTypingIndicator() {
+    const typingIndicator = document.getElementById('typingIndicator');
+    if (typingIndicator) {
+        typingIndicator.remove();
+    }
+}
+
+// Process bot response
+async function processBotResponse(response, userMessage) {
+    let botMessage = '';
+    let quickResponses = [];
+    let suggestedActions = [];
+
+    switch (response.action) {
+        case 'delete_all':
+            botMessage = '✅ I\'ve initiated the deletion of all your personal data. This process may take a few minutes to complete across all systems.';
+            suggestedActions = ['Check status', 'View data map', 'Get help'];
+            break;
+
+        case 'delete_field':
+            botMessage = `✅ I've initiated the deletion of your ${response.field} data from all systems.`;
+            suggestedActions = ['Check status', 'Delete another field', 'View remaining data'];
+            break;
+
+        case 'unknown':
+            botMessage = '🤔 I\'m not sure I understand. Here are some things I can help you with:';
+            suggestedActions = ['Delete all my data', 'Delete my Aadhaar', 'Check request status', 'View privacy score', 'Get help'];
+            break;
+
+        default:
+            botMessage = response.message || 'How can I help you with your privacy today?';
+    }
+
+    // Check for specific keywords in user message
+    const lowerMessage = userMessage.toLowerCase();
+    
+    if (lowerMessage.includes('status') || lowerMessage.includes('progress')) {
+        botMessage = await getRequestStatus();
+    } else if (lowerMessage.includes('help')) {
+        botMessage = getHelpMessage();
+    } else if (lowerMessage.includes('privacy score') || lowerMessage.includes('how protected')) {
+        botMessage = getPrivacyScoreMessage();
+    } else if (lowerMessage.includes('where') && (lowerMessage.includes('data') || lowerMessage.includes('stored'))) {
+        botMessage = await getDataLocationsMessage();
+    }
+
+    addMessage(botMessage, 'bot', { quickResponses, suggestedActions });
+}
+
+// Get request status
+async function getRequestStatus() {
+    try {
+        const user = auth.getCurrentUser();
+        if (!user) return 'Please log in to check your request status.';
+
+        const data = await api.getUserRequests(user.id);
+        const requests = data.requests || [];
+
+        if (requests.length === 0) {
+            return 'You have no active deletion requests. Would you like to create one?';
+        }
+
+        let statusMessage = '📋 Here are your recent requests:\n\n';
+        requests.slice(0, 3).forEach(req => {
+            const date = new Date(req.created_at).toLocaleDateString();
+            statusMessage += `• ${req.request_type}: ${req.status} (${date})\n`;
+        });
+
+        return statusMessage;
+    } catch (error) {
+        console.error('Error getting status:', error);
+        return 'Sorry, I couldn\'t fetch your request status right now.';
+    }
+}
+
+// Get help message
+function getHelpMessage() {
+    return `
+Here's what I can help you with:
+
+🔹 <strong>Data Deletion</strong> - "Delete all my data" or "Delete my Aadhaar"
+🔹 <strong>Check Status</strong> - "What's the status of my requests?"
+🔹 <strong>Privacy Score</strong> - "How protected am I?"
+🔹 <strong>Data Locations</strong> - "Where is my data stored?"
+🔹 <strong>Consent Management</strong> - "Manage my consents"
+
+Just type what you want to do, and I'll help you out!
+    `;
+}
+
+// Get privacy score message
+function getPrivacyScoreMessage() {
+    return `
+🛡️ <strong>Your Privacy Score: 85%</strong>
+
+Here's a breakdown:
+✅ Email protected: 90%
+✅ Phone number protected: 85%
+⚠️ Aadhaar visible: 70%
+✅ PAN protected: 92%
+
+Would you like to improve your score by removing sensitive data?
+    `;
+}
+
+// Get data locations message
+async function getDataLocationsMessage() {
+    try {
+        const locations = await api.getDataLocations();
+        
+        let message = '📍 Your data is stored in the following locations:\n\n';
+        locations.forEach(loc => {
+            message += `• ${loc.system} (${loc.records} records)\n`;
+        });
+
+        return message;
+    } catch (error) {
+        return 'Sorry, I couldn\'t fetch your data locations right now.';
+    }
+}
+
+// Handle suggested action
+function suggestAction(action) {
+    const input = document.getElementById('chatInput');
+    input.value = action;
+    sendMessage();
+}
+
+// Handle quick response
+function quickResponse(response) {
+    const input = document.getElementById('chatInput');
+    input.value = response;
+    sendMessage();
+}
+
+// Clear chat history
+function clearChat() {
+    const chatMessages = document.getElementById('chatMessages');
+    chatMessages.innerHTML = '';
+    messageHistory = [];
+
+    // Add initial greeting
+    addMessage('👋 Hi! I\'m your Privacy Assistant. How can I help you today?', 'bot', {
+        suggestedActions: ['Delete all my data', 'Check status', 'Get help']
+    });
+}
+
+// Export for HTML onclick handlers
+window.sendMessage = sendMessage;
+window.suggestAction = suggestAction;
+window.quickResponse = quickResponse;
+window.clearChat = clearChat;
+```
+
+### static\js\consent.js
+
+```js
+// Consent management functionality
+
+let consents = [];
+let currentWithdrawId = null;
+
+// Initialize consent page
+document.addEventListener('DOMContentLoaded', () => {
+    if (!window.location.pathname.includes('consent')) return;
+
+    loadConsents();
+    loadConsentHistory();
+});
+
+// Load consents
+async function loadConsents() {
+    const container = document.getElementById('consentsContainer');
+    if (!container) return;
+
+    try {
+        // Mock data - in real app, this would come from API
+        consents = [
+            {
+                id: 'consent_001',
+                title: 'Marketing Communications',
+                description: 'Allow us to send you marketing emails about new features and promotions. You can unsubscribe at any time.',
+                status: 'active',
+                grantedDate: '2024-03-01T10:30:00Z',
+                expiryDate: '2025-03-01T10:30:00Z',
+                purposes: ['marketing', 'newsletters'],
+                dataUsed: ['email', 'name'],
+                thirdPartySharing: false
+            },
+            {
+                id: 'consent_002',
+                title: 'Analytics & Improvements',
+                description: 'Help us improve our services by allowing us to collect anonymous usage data and analytics.',
+                status: 'active',
+                grantedDate: '2024-03-01T10:30:00Z',
+                expiryDate: null,
+                purposes: ['analytics', 'improvements'],
+                dataUsed: ['usage data', 'device info'],
+                thirdPartySharing: true
+            },
+            {
+                id: 'consent_003',
+                title: 'Third-Party Data Sharing',
+                description: 'Allow us to share your data with trusted partners for personalized services.',
+                status: 'inactive',
+                grantedDate: '2024-02-15T10:30:00Z',
+                expiryDate: '2024-03-15T10:30:00Z',
+                purposes: ['personalization', 'partners'],
+                dataUsed: ['preferences', 'behavior'],
+                thirdPartySharing: true
+            },
+            {
+                id: 'consent_004',
+                title: 'Location Services',
+                description: 'Allow us to use your location to provide location-based features and recommendations.',
+                status: 'pending',
+                grantedDate: null,
+                expiryDate: null,
+                purposes: ['location-based services'],
+                dataUsed: ['location'],
+                thirdPartySharing: false
+            }
+        ];
+
+        renderConsents();
+        updateStats();
+    } catch (error) {
+        container.innerHTML = `<div class="error">Error loading consents: ${error.message}</div>`;
+    }
+}
+
+// Render consents
+function renderConsents() {
+    const container = document.getElementById('consentsContainer');
+    if (!container) return;
+
+    if (consents.length === 0) {
+        container.innerHTML = '<div class="text-secondary" style="padding: 2rem; text-align: center;">No consents found</div>';
+        return;
+    }
+
+    let html = '';
+    consents.forEach(consent => {
+        const statusClass = consent.status === 'active' ? 'status-active' :
+                           consent.status === 'inactive' ? 'status-inactive' : 'status-pending';
+        
+        const grantedDate = consent.grantedDate ? new Date(consent.grantedDate).toLocaleDateString() : 'Not granted';
+        const expiryDate = consent.expiryDate ? new Date(consent.expiryDate).toLocaleDateString() : 'No expiry';
+
+        html += `
+            <div class="consent-card" data-consent-id="${consent.id}">
+                <div class="consent-header">
+                    <span class="consent-title">${consent.title}</span>
+                    <span class="consent-status ${statusClass}">${consent.status}</span>
+                </div>
+                <div class="consent-description">${consent.description}</div>
+                <div class="consent-meta">
+                    <span>📅 Granted: ${grantedDate}</span>
+                    <span>⏰ Expires: ${expiryDate}</span>
+                    <span>🔒 ${consent.thirdPartySharing ? 'Third-party sharing' : 'No third-party sharing'}</span>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <strong>Purposes:</strong>
+                    ${consent.purposes.map(p => `<span class="purpose-tag">${p}</span>`).join('')}
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <strong>Data used:</strong>
+                    ${consent.dataUsed.map(d => `<span class="purpose-tag">${d}</span>`).join('')}
+                </div>
+                <div class="consent-actions">
+                    ${renderConsentActions(consent)}
+                </div>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+// Render consent-specific actions
+function renderConsentActions(consent) {
+    if (consent.status === 'pending') {
+        return `
+            <button class="btn btn-success" onclick="handleConsent('${consent.id}', 'approve')">✓ Approve</button>
+            <button class="btn btn-danger" onclick="handleConsent('${consent.id}', 'reject')">✗ Reject</button>
+        `;
+    } else if (consent.status === 'active') {
+        return `
+            <label class="toggle-switch">
+                <input type="checkbox" checked onchange="toggleConsent('${consent.id}', this.checked)">
+                <span class="toggle-slider"></span>
+            </label>
+            <button class="btn btn-danger btn-sm" onclick="showWithdrawalModal('${consent.id}')">Withdraw</button>
+        `;
+    } else {
+        return `
+            <label class="toggle-switch">
+                <input type="checkbox" onchange="toggleConsent('${consent.id}', this.checked)">
+                <span class="toggle-slider"></span>
+            </label>
+            <button class="btn btn-primary btn-sm" onclick="reactivateConsent('${consent.id}')">Reactivate</button>
+        `;
+    }
+}
+
+// Update stats
+function updateStats() {
+    const active = consents.filter(c => c.status === 'active').length;
+    const pending = consents.filter(c => c.status === 'pending').length;
+
+    document.getElementById('activeConsents').textContent = active;
+    document.getElementById('pendingWithdrawals').textContent = pending;
+    document.getElementById('totalConsents').textContent = consents.length;
+}
+
+// Load consent history
+async function loadConsentHistory() {
+    const container = document.getElementById('consentHistoryContainer');
+    if (!container) return;
+
+    // Mock history data
+    const history = [
+        {
+            action: 'Consent Granted',
+            consent: 'Marketing Communications',
+            date: new Date(Date.now() - 86400000 * 2),
+            ip: '192.168.1.1'
+        },
+        {
+            action: 'Consent Withdrawn',
+            consent: 'Third-Party Sharing',
+            date: new Date(Date.now() - 86400000 * 5),
+            ip: '192.168.1.1'
+        },
+        {
+            action: 'Consent Updated',
+            consent: 'Analytics',
+            date: new Date(Date.now() - 86400000 * 10),
+            ip: '192.168.1.1'
+        }
+    ];
+
+    let html = '';
+    history.forEach(item => {
+        html += `
+            <div class="history-item">
+                <div>
+                    <span style="font-weight: 500;">${item.action}</span> - ${item.consent}
+                </div>
+                <div style="color: #94a3b8;">
+                    ${item.date.toLocaleDateString()} ${item.date.toLocaleTimeString()}
+                </div>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+// Handle consent approval/rejection
+async function handleConsent(consentId, action) {
+    const consent = consents.find(c => c.id === consentId);
+    if (!consent) return;
+
+    try {
+        // In real app, this would call an API
+        if (action === 'approve') {
+            consent.status = 'active';
+            consent.grantedDate = new Date().toISOString();
+            showMessage('Consent approved successfully', 'success');
+        } else {
+            consent.status = 'inactive';
+            showMessage('Consent rejected', 'info');
+        }
+
+        renderConsents();
+        updateStats();
+    } catch (error) {
+        showMessage(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Toggle consent
+async function toggleConsent(consentId, checked) {
+    const consent = consents.find(c => c.id === consentId);
+    if (!consent) return;
+
+    try {
+        consent.status = checked ? 'active' : 'inactive';
+        showMessage(`Consent ${checked ? 'activated' : 'deactivated'}`, 'success');
+        
+        renderConsents();
+        updateStats();
+    } catch (error) {
+        showMessage(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Withdrawal modal
+function showWithdrawalModal(consentId) {
+    currentWithdrawId = consentId;
+    const modal = document.getElementById('withdrawalModal');
+    if (modal) {
+        modal.style.display = 'flex';
+    }
+}
+
+function closeWithdrawalModal() {
+    const modal = document.getElementById('withdrawalModal');
+    if (modal) {
+        modal.style.display = 'none';
+        document.getElementById('withdrawalReason').value = '';
+    }
+    currentWithdrawId = null;
+}
+
+async function confirmWithdrawal() {
+    if (!currentWithdrawId) return;
+
+    const reason = document.getElementById('withdrawalReason').value.trim();
+    
+    try {
+        const consent = consents.find(c => c.id === currentWithdrawId);
+        if (consent) {
+            consent.status = 'inactive';
+            showMessage('Consent withdrawn successfully', 'warning');
+            
+            renderConsents();
+            updateStats();
+        }
+
+        closeWithdrawalModal();
+    } catch (error) {
+        showMessage(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Reactivate consent
+async function reactivateConsent(consentId) {
+    const consent = consents.find(c => c.id === consentId);
+    if (!consent) return;
+
+    try {
+        consent.status = 'active';
+        consent.grantedDate = new Date().toISOString();
+        showMessage('Consent reactivated', 'success');
+        
+        renderConsents();
+        updateStats();
+    } catch (error) {
+        showMessage(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Show message
+function showMessage(message, type = 'info') {
+    const messageDiv = document.getElementById('messageContainer');
+    if (!messageDiv) return;
+
+    const typeColors = {
+        info: 'var(--primary-color)',
+        success: 'var(--success-color)',
+        error: 'var(--danger-color)',
+        warning: 'var(--warning-color)'
+    };
+
+    messageDiv.innerHTML = `
+        <div style="padding: 1rem; background: ${typeColors[type]}10; border-left: 4px solid ${typeColors[type]}; border-radius: 0.5rem; margin-bottom: 1rem;">
+            ${message}
+        </div>
+    `;
+
+    setTimeout(() => {
+        messageDiv.innerHTML = '';
+    }, 3000);
+}
+
+// Export for HTML onclick handlers
+window.handleConsent = handleConsent;
+window.toggleConsent = toggleConsent;
+window.showWithdrawalModal = showWithdrawalModal;
+window.closeWithdrawalModal = closeWithdrawalModal;
+window.confirmWithdrawal = confirmWithdrawal;
+window.reactivateConsent = reactivateConsent;
+```
+
+### static\js\dashboard.js
+
+```js
+// Dashboard functionality
+
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', async () => {
+    // Check if we're on the dashboard page
+    if (!window.location.pathname.includes('dashboard')) return;
+
+    try {
+        await loadDashboardStats();
+        await loadDataLocations();
+        await loadRecentActivity();
+        await loadPendingRequests();
+    } catch (error) {
+        console.error('Error loading dashboard:', error);
+        showError('Failed to load dashboard data');
+    }
+});
+
+// Load stats cards
+async function loadDashboardStats() {
+    const statsContainer = document.getElementById('stats-container');
+    if (!statsContainer) return;
+
+    try {
+        const stats = await api.getStats();
+        
+        statsContainer.innerHTML = `
+            <div class="stat-card">
+                <div class="stat-content">
+                    <h3>Total Users</h3>
+                    <div class="stat-value">${stats.totalUsers}</div>
+                </div>
+                <div class="stat-icon">👥</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-content">
+                    <h3>Pending Requests</h3>
+                    <div class="stat-value">${stats.pendingRequests}</div>
+                </div>
+                <div class="stat-icon">⏳</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-content">
+                    <h3>Data Locations</h3>
+                    <div class="stat-value">${stats.dataLocations}</div>
+                </div>
+                <div class="stat-icon">📍</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-content">
+                    <h3>Compliance Score</h3>
+                    <div class="stat-value">${stats.complianceScore}%</div>
+                </div>
+                <div class="stat-icon">✓</div>
+            </div>
+        `;
+
+        // Update sidebar compliance score
+        const sidebarScore = document.getElementById('sidebar-score');
+        if (sidebarScore) {
+            sidebarScore.textContent = `${stats.complianceScore}%`;
+        }
+
+    } catch (error) {
+        statsContainer.innerHTML = `
+            <div class="card">
+                <p class="text-danger">Error loading stats: ${error.message}</p>
+            </div>
+        `;
+    }
+}
+
+// Load data locations
+async function loadDataLocations() {
+    const locationsCard = document.getElementById('locations-card');
+    if (!locationsCard) return;
+
+    try {
+        const locations = await api.getDataLocations();
+        
+        let html = '<h3>📍 Data Locations</h3><div style="margin-top: 1rem;">';
+        
+        locations.forEach(loc => {
+            const statusColor = loc.status === 'active' ? 'text-success' : 'text-danger';
+            html += `
+                <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
+                    <div>
+                        <strong>${loc.system}</strong>
+                        <div style="font-size: 0.875rem; color: var(--text-secondary);">${loc.type}</div>
+                    </div>
+                    <div>
+                        <span class="badge badge-${loc.status === 'active' ? 'success' : 'danger'}">${loc.status}</span>
+                        <span style="margin-left: 1rem;">${loc.records} records</span>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        locationsCard.innerHTML = html;
+    } catch (error) {
+        locationsCard.innerHTML = `
+            <h3>📍 Data Locations</h3>
+            <p class="text-danger">Error loading locations: ${error.message}</p>
+        `;
+    }
+}
+
+// Load recent activity
+async function loadRecentActivity() {
+    const activityCard = document.getElementById('activity-card');
+    if (!activityCard) return;
+
+    try {
+        const activities = await api.getRecentActivity();
+        
+        let html = '<h3>🔄 Recent Activity</h3><div style="margin-top: 1rem;">';
+        
+        activities.slice(0, 5).forEach(act => {
+            const date = new Date(act.timestamp);
+            const timeStr = date.toLocaleTimeString();
+            
+            let statusClass = 'badge-info';
+            if (act.status === 'completed') statusClass = 'badge-success';
+            if (act.status === 'pending') statusClass = 'badge-warning';
+            
+            html += `
+                <div style="display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--border-color);">
+                    <div>
+                        <div style="font-weight: 500;">${act.userEmail}</div>
+                        <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                            Action: ${act.requestType}
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <span class="badge ${statusClass}">${act.status}</span>
+                        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                            ${timeStr}
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        activityCard.innerHTML = html;
+    } catch (error) {
+        activityCard.innerHTML = `
+            <h3>🔄 Recent Activity</h3>
+            <p class="text-danger">Error loading activity: ${error.message}</p>
+        `;
+    }
+}
+
+// Load pending requests
+async function loadPendingRequests() {
+    const pendingCard = document.getElementById('pending-card');
+    if (!pendingCard) return;
+
+    try {
+        const data = await api.getPendingDeletions();
+        const requests = data.requests || [];
+        
+        let html = '<h3>⏳ Pending Requests</h3><div style="margin-top: 1rem;">';
+        
+        if (requests.length === 0) {
+            html += '<p class="text-secondary">No pending requests</p>';
+        } else {
+            requests.slice(0, 3).forEach(req => {
+                html += `
+                    <div style="padding: 0.75rem 0; border-bottom: 1px solid var(--border-color);">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="font-weight: 500;">${req.user_name || req.userEmail || 'Unknown'}</span>
+                            <span class="badge badge-warning">${req.request_type || 'unknown'}</span>
+                        </div>
+                        <div style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                            Submitted: ${new Date(req.created_at || req.submitted).toLocaleString()}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            if (requests.length > 3) {
+                html += `
+                    <div style="margin-top: 1rem;">
+                        <a href="/admin" class="btn btn-outline btn-sm">View all (${requests.length})</a>
+                    </div>
+                `;
+            }
+        }
+        
+        html += '</div>';
+        pendingCard.innerHTML = html;
+    } catch (error) {
+        pendingCard.innerHTML = `
+            <h3>⏳ Pending Requests</h3>
+            <p class="text-danger">Error loading requests: ${error.message}</p>
+        `;
+    }
+}
+
+// Show error message
+function showError(message) {
+    // You could implement a toast notification here
+    console.error(message);
+}
+
+// Refresh dashboard data
+async function refreshDashboard() {
+    await loadDashboardStats();
+    await loadDataLocations();
+    await loadRecentActivity();
+    await loadPendingRequests();
+}
+
+// Auto-refresh every 30 seconds
+setInterval(refreshDashboard, 30000);
+```
+
+### static\js\pii-viz.js
+
+```js
+// PII Visualization functionality
+
+// State management
+let currentUser = 'user_001';
+let systems = [
+    { id: 'mongodb', name: 'MongoDB (Primary)', pii: ['aadhaar', 'pan', 'phone', 'email'] },
+    { id: 's3', name: 'AWS S3 Backup', pii: ['aadhaar', 'pan', 'phone'] },
+    { id: 'postgres', name: 'PostgreSQL (Analytics)', pii: ['email', 'phone'] },
+    { id: 'logs', name: 'Log Files', pii: ['aadhaar', 'email', 'ip'] }
+];
+
+let timeline = [];
+
+// Initialize visualization
+document.addEventListener('DOMContentLoaded', () => {
+    if (!window.location.pathname.includes('pii-viz')) return;
+
+    initializeViz();
+    renderSystems();
+    setupEventListeners();
+});
+
+// Initialize
+function initializeViz() {
+    // Set current user from session if available
+    const user = auth.getCurrentUser();
+    if (user && user.id) {
+        currentUser = user.id;
+    }
+    
+    // Add initial timeline entry
+    addTimelineEntry('System initialized', 'info');
+}
+
+// Set up event listeners
+function setupEventListeners() {
+    const userSelect = document.getElementById('userSelect');
+    if (userSelect) {
+        userSelect.addEventListener('change', (e) => {
+            currentUser = e.target.value;
+            resetSimulation();
+        });
+    }
+
+    const piiInput = document.getElementById('piiInput');
+    if (piiInput) {
+        piiInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                detectPII();
+            }
+        });
+    }
+}
+
+// Render systems with PII tags
+function renderSystems() {
+    const container = document.getElementById('systemsContainer');
+    if (!container) return;
+
+    let html = '<div style="display: flex; flex-direction: column; gap: 20px;">';
+
+    systems.forEach((system, index) => {
+        const isLast = index === systems.length - 1;
+        
+        html += `
+            <div class="system-node active" id="system-${system.id}">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div style="flex: 1;">
+                        <h4 style="margin-bottom: 10px;">${system.name}</h4>
+                        <div id="pii-${system.id}">
+                            ${renderPIITags(system.pii)}
+                        </div>
+                    </div>
+                    <span class="badge badge-success" style="margin-left: 10px;">Active</span>
+                </div>
+                ${!isLast ? '<div class="arrow">↓</div>' : ''}
+            </div>
+        `;
+    });
+
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+// Render PII tags for a system
+function renderPIITags(piiList) {
+    return piiList.map(pii => {
+        let piiClass = 'pii-unknown';
+        if (pii.includes('aadhaar')) piiClass = 'pii-aadhaar';
+        else if (pii.includes('pan')) piiClass = 'pii-pan';
+        else if (pii.includes('phone')) piiClass = 'pii-phone';
+        else if (pii.includes('email')) piiClass = 'pii-email';
+        
+        return `<span class="pii-tag ${piiClass}" onclick="highlightPII('${pii}')">${pii}</span>`;
+    }).join(' ');
+}
+
+// Detect PII from input
+async function detectPII() {
+    const input = document.getElementById('piiInput');
+    const resultDiv = document.getElementById('detectionResult');
+    
+    if (!input || !input.value.trim()) {
+        showDetectionResult('Please enter a value to detect', 'warning');
+        return;
+    }
+
+    try {
+        const result = await api.detectPII(input.value);
+        
+        let resultHtml = `
+            <div style="padding: 15px; background: #f8fafc; border-radius: 8px; border-left: 4px solid var(--primary-color);">
+                <p><strong>Detection Result:</strong></p>
+                <p>Input: ${escapeHtml(result.input_value)}</p>
+                <p>Detected as: <span class="badge badge-info">${result.pii_type}</span></p>
+            </div>
+        `;
+        
+        resultDiv.innerHTML = resultHtml;
+        
+        // Add to timeline
+        addTimelineEntry(`Detected PII: ${result.pii_type}`, 'info');
+        
+        // Highlight matching PII in systems
+        highlightPII(result.pii_type);
+        
+    } catch (error) {
+        showDetectionResult(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Show detection result
+function showDetectionResult(message, type = 'info') {
+    const resultDiv = document.getElementById('detectionResult');
+    if (!resultDiv) return;
+
+    const typeColors = {
+        info: 'var(--primary-color)',
+        warning: 'var(--warning-color)',
+        error: 'var(--danger-color)',
+        success: 'var(--success-color)'
+    };
+
+    resultDiv.innerHTML = `
+        <div style="padding: 10px; background: #f8fafc; border-radius: 8px; border-left: 4px solid ${typeColors[type]};">
+            ${message}
+        </div>
+    `;
+}
+
+// Highlight specific PII type
+function highlightPII(piiType) {
+    // Remove previous highlights
+    document.querySelectorAll('.pii-tag').forEach(tag => {
+        tag.style.transform = '';
+        tag.style.boxShadow = '';
+    });
+
+    // Highlight matching tags
+    document.querySelectorAll(`.pii-tag`).forEach(tag => {
+        if (tag.textContent.includes(piiType)) {
+            tag.style.transform = 'scale(1.1)';
+            tag.style.boxShadow = '0 0 10px rgba(37, 99, 235, 0.5)';
+            tag.style.transition = 'all 0.3s';
+            
+            // Animate the system node
+            const systemNode = tag.closest('.system-node');
+            if (systemNode) {
+                systemNode.style.transform = 'translateX(5px)';
+                setTimeout(() => {
+                    systemNode.style.transform = '';
+                }, 500);
+            }
+        }
+    });
+}
+
+// Delete selected PII from all systems
+async function deleteSelectedPII(piiType) {
+    if (!confirm(`Are you sure you want to delete all ${piiType.toUpperCase()} data from all systems?`)) {
+        return;
+    }
+
+    try {
+        // In a real app, this would call an API endpoint
+        // For now, simulate deletion by updating UI
+        systems = systems.map(system => ({
+            ...system,
+            pii: system.pii.filter(p => !p.includes(piiType))
+        }));
+
+        renderSystems();
+        
+        addTimelineEntry(`Deleted all ${piiType} data from all systems`, 'warning');
+        
+        // Update the log preview
+        updateLogPreview(`Aadhaar: <span class="highlight">8470 0900 8005</span>`);
+        
+        showDetectionResult(`Successfully deleted all ${piiType} data`, 'success');
+        
+    } catch (error) {
+        showDetectionResult(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Delete specific value
+async function deleteByValue() {
+    const input = document.getElementById('quickDeleteValue');
+    if (!input || !input.value.trim()) return;
+
+    const value = input.value.trim();
+    
+    if (!confirm(`Are you sure you want to delete "${value}" from all systems?`)) {
+        return;
+    }
+
+    addTimelineEntry(`Deleting value: ${value}`, 'warning');
+    showDetectionResult(`Deletion request for "${value}" has been queued`, 'success');
+    input.value = '';
+}
+
+// Update log preview
+function updateLogPreview(removedItem) {
+    const logPreview = document.getElementById('logPreview');
+    if (!logPreview) return;
+
+    let html = logPreview.innerHTML;
+    
+    // Remove the specified item if it exists
+    if (removedItem) {
+        html = html.replace(new RegExp(`<span class="highlight">[^<]*${removedItem}[^<]*</span><br>`, 'g'), '');
+    }
+
+    // Add deletion marker
+    html += `<span style="color: var(--danger-color);">✓ Deleted: ${new Date().toLocaleTimeString()}</span><br>`;
+    
+    logPreview.innerHTML = html;
+}
+
+// Add entry to timeline
+function addTimelineEntry(action, type = 'info') {
+    const container = document.getElementById('timelineContainer');
+    if (!container) return;
+
+    const time = new Date().toLocaleTimeString();
+    const entry = document.createElement('div');
+    entry.className = 'timeline-item';
+    
+    let color = 'var(--primary-color)';
+    if (type === 'warning') color = 'var(--warning-color)';
+    if (type === 'error') color = 'var(--danger-color)';
+    if (type === 'success') color = 'var(--success-color)';
+    
+    entry.style.borderLeftColor = color;
+    entry.innerHTML = `
+        <span style="color: var(--text-secondary); font-size: 0.875rem;">${time}</span>
+        <span>${action}</span>
+    `;
+    
+    container.insertBefore(entry, container.firstChild);
+    
+    // Limit timeline entries
+    while (container.children.length > 10) {
+        container.removeChild(container.lastChild);
+    }
+}
+
+// Start simulation
+function startSimulation() {
+    addTimelineEntry('Demo simulation started', 'info');
+    
+    // Simulate PII detection
+    setTimeout(() => {
+        document.getElementById('piiInput').value = '8470 0900 8005';
+        detectPII();
+    }, 1000);
+    
+    setTimeout(() => {
+        addTimelineEntry('PII data access detected', 'warning');
+    }, 2000);
+    
+    setTimeout(() => {
+        document.querySelectorAll('.system-node').forEach(node => {
+            node.style.transform = 'scale(1.02)';
+            setTimeout(() => {
+                node.style.transform = '';
+            }, 200);
+        });
+    }, 3000);
+}
+
+// Reset simulation
+function resetSimulation() {
+    // Reset systems to original state
+    systems = [
+        { id: 'mongodb', name: 'MongoDB (Primary)', pii: ['aadhaar', 'pan', 'phone', 'email'] },
+        { id: 's3', name: 'AWS S3 Backup', pii: ['aadhaar', 'pan', 'phone'] },
+        { id: 'postgres', name: 'PostgreSQL (Analytics)', pii: ['email', 'phone'] },
+        { id: 'logs', name: 'Log Files', pii: ['aadhaar', 'email', 'ip'] }
+    ];
+
+    renderSystems();
+
+    // Clear timeline
+    const container = document.getElementById('timelineContainer');
+    if (container) {
+        container.innerHTML = '';
+    }
+
+    // Reset detection result
+    const resultDiv = document.getElementById('detectionResult');
+    if (resultDiv) {
+        resultDiv.innerHTML = '';
+    }
+
+    // Reset input
+    const piiInput = document.getElementById('piiInput');
+    if (piiInput) {
+        piiInput.value = '';
+    }
+
+    const quickDelete = document.getElementById('quickDeleteValue');
+    if (quickDelete) {
+        quickDelete.value = '';
+    }
+
+    addTimelineEntry('System reset', 'info');
+}
+
+// Helper: Escape HTML
+function escapeHtml(unsafe) {
+    if (!unsafe) return '';
+    return String(unsafe)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+// Export functions for HTML onclick handlers
+window.startSimulation = startSimulation;
+window.resetSimulation = resetSimulation;
+window.detectPII = detectPII;
+window.deleteSelectedPII = deleteSelectedPII;
+window.deleteByValue = deleteByValue;
+window.highlightPII = highlightPII;
+```
+
+### static\js\user-data.js
+
+```js
+// User data management functionality
+
+let currentUserId = null;
+
+// Initialize user data page
+document.addEventListener('DOMContentLoaded', () => {
+    if (!window.location.pathname.includes('user-data')) return;
+
+    const user = auth.getCurrentUser();
+    if (user) {
+        currentUserId = user.id;
+        loadUserData(user.id);
+        loadUserRequests();
+    }
+
+    setupEventListeners();
+});
+
+// Set up event listeners
+function setupEventListeners() {
+    // Delete all data button
+    const deleteAllBtn = document.getElementById('deleteAllData');
+    if (deleteAllBtn) {
+        deleteAllBtn.addEventListener('click', confirmDeleteAllData);
+    }
+
+    // Individual delete buttons
+    document.querySelectorAll('[data-delete-field]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const field = e.target.dataset.deleteField;
+            confirmDeleteField(field);
+        });
+    });
+}
+
+// Load user data
+async function loadUserData(userId) {
+    const container = document.getElementById('userDataContainer');
+    if (!container) return;
+
+    try {
+        const userData = await api.getUserData(userId);
+        
+        // Update UI with user data
+        updateUserDataDisplay(userData);
+        
+        // Populate data fields
+        populateDataFields(userData);
+        
+    } catch (error) {
+        container.innerHTML = `<div class="error">Error loading user data: ${error.message}</div>`;
+    }
+}
+
+// Update user data display
+function updateUserDataDisplay(userData) {
+    const fields = [
+        { id: 'displayName', value: userData.name },
+        { id: 'displayEmail', value: userData.email },
+        { id: 'displayPhone', value: userData.phone },
+        { id: 'displayAadhaar', value: userData.aadhaar },
+        { id: 'displayPan', value: userData.pan },
+        { id: 'displayAddress', value: userData.address },
+        { id: 'displayPassport', value: userData.passport },
+        { id: 'displayDrivingLicense', value: userData.driving_license },
+        { id: 'displayAccountNumber', value: userData.account_number }
+    ];
+
+    fields.forEach(field => {
+        const element = document.getElementById(field.id);
+        if (element) {
+            element.textContent = field.value || 'Not provided';
+        }
+    });
+}
+
+// Populate data fields table
+function populateDataFields(userData) {
+    const container = document.getElementById('dataFieldsTable');
+    if (!container) return;
+
+    const dataFields = [
+        { name: 'Name', value: userData.name, field: 'name' },
+        { name: 'Email', value: userData.email, field: 'email' },
+        { name: 'Phone', value: userData.phone, field: 'phone' },
+        { name: 'Aadhaar', value: userData.aadhaar, field: 'aadhaar' },
+        { name: 'PAN', value: userData.pan, field: 'pan' },
+        { name: 'Address', value: userData.address, field: 'address' },
+        { name: 'Passport', value: userData.passport, field: 'passport' },
+        { name: 'Driving License', value: userData.driving_license, field: 'driving_license' },
+        { name: 'Account Number', value: userData.account_number, field: 'account_number' }
+    ];
+
+    let html = '<table class="data-table"><thead><tr><th>Field</th><th>Value</th><th>Action</th></tr></thead><tbody>';
+
+    dataFields.forEach(field => {
+        if (field.value) {
+            html += `
+                <tr>
+                    <td>${field.name}</td>
+                    <td>${maskValue(field.name, field.value)}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="confirmDeleteField('${field.field}')">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+}
+
+// Mask sensitive values for display
+function maskValue(fieldName, value) {
+    if (!value) return 'Not provided';
+    
+    switch (fieldName.toLowerCase()) {
+        case 'aadhaar':
+            return 'xxxx xxxx ' + value.slice(-4);
+        case 'pan':
+            return value.slice(0, 2) + 'xxxx' + value.slice(-2);
+        case 'phone':
+            return value.slice(0, 3) + 'xxxxx' + value.slice(-3);
+        case 'email':
+            const [local, domain] = value.split('@');
+            return local.slice(0, 2) + '...@' + domain;
+        default:
+            return value;
+    }
+}
+
+// Load user's deletion requests
+async function loadUserRequests() {
+    const container = document.getElementById('userRequestsContainer');
+    if (!container || !currentUserId) return;
+
+    try {
+        const data = await api.getUserRequests(currentUserId);
+        const requests = data.requests || [];
+
+        if (requests.length === 0) {
+            container.innerHTML = '<div class="text-secondary">No deletion requests found</div>';
+            return;
+        }
+
+        let html = '<div style="margin-top: 1rem;">';
+        requests.forEach(req => {
+            const date = new Date(req.created_at).toLocaleString();
+            const statusClass = req.status === 'completed' ? 'badge-success' : 
+                               req.status === 'pending' ? 'badge-warning' : 'badge-danger';
+
+            html += `
+                <div style="padding: 1rem; border: 1px solid var(--border-color); border-radius: 0.5rem; margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-weight: 600;">Request #${req.request_id}</span>
+                        <span class="badge ${statusClass}">${req.status}</span>
+                    </div>
+                    <div style="color: var(--text-secondary); font-size: 0.875rem;">
+                        Type: ${req.request_type}<br>
+                        Submitted: ${date}
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+
+        container.innerHTML = html;
+    } catch (error) {
+        container.innerHTML = `<div class="error">Error loading requests: ${error.message}</div>`;
+    }
+}
+
+// Confirm delete all data
+function confirmDeleteAllData() {
+    if (confirm('⚠️ Are you sure you want to delete ALL your data? This action cannot be undone!')) {
+        if (confirm('Please confirm again: This will permanently erase all your personal information from all systems.')) {
+            deleteAllData();
+        }
+    }
+}
+
+// Delete all user data
+async function deleteAllData() {
+    try {
+        const result = await api.deleteUser();
+        
+        if (result.status === 'processing') {
+            // Show success message
+            showMessage('Deletion request submitted successfully', 'success');
+            
+            // Add to requests list
+            addToRequestsList('delete_all');
+            
+            // Logout after successful deletion request
+            setTimeout(() => {
+                alert('Your data deletion request has been processed. You will be logged out.');
+                auth.logout();
+            }, 2000);
+        }
+    } catch (error) {
+        showMessage(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Confirm delete specific field
+function confirmDeleteField(field) {
+    const fieldNames = {
+        'aadhaar': 'Aadhaar number',
+        'pan': 'PAN card',
+        'phone': 'phone number',
+        'email': 'email address',
+        'address': 'address'
+    };
+
+    const fieldName = fieldNames[field] || field;
+    
+    if (confirm(`Are you sure you want to delete your ${fieldName}?`)) {
+        deleteField(field);
+    }
+}
+
+// Delete specific field
+async function deleteField(field) {
+    try {
+        const result = await api.deleteField(field);
+        
+        if (result.status === 'processing') {
+            showMessage(`Deletion request for ${field} submitted`, 'success');
+            
+            // Add to requests list
+            addToRequestsList('delete_field', field);
+            
+            // Update UI optimistically
+            const displayElement = document.getElementById(`display${field.charAt(0).toUpperCase() + field.slice(1)}`);
+            if (displayElement) {
+                displayElement.textContent = 'Deletion requested';
+            }
+        }
+    } catch (error) {
+        showMessage(`Error: ${error.message}`, 'error');
+    }
+}
+
+// Add request to the list
+function addToRequestsList(type, field = null) {
+    const container = document.getElementById('userRequestsContainer');
+    if (!container) return;
+
+    const date = new Date().toLocaleString();
+    const typeText = field ? `Delete ${field}` : 'Delete all data';
+    
+    const requestHtml = `
+        <div style="padding: 1rem; border: 1px solid var(--border-color); border-radius: 0.5rem; margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span style="font-weight: 600;">New Request: ${typeText}</span>
+                <span class="badge badge-warning">pending</span>
+            </div>
+            <div style="color: var(--text-secondary); font-size: 0.875rem;">
+                Submitted: ${date}
+            </div>
+        </div>
+    `;
+
+    // Insert at the top
+    if (container.firstChild) {
+        container.insertAdjacentHTML('afterbegin', requestHtml);
+    } else {
+        container.innerHTML = requestHtml;
+    }
+}
+
+// Show message
+function showMessage(message, type = 'info') {
+    const messageDiv = document.getElementById('messageContainer');
+    if (!messageDiv) return;
+
+    const typeColors = {
+        info: 'var(--primary-color)',
+        success: 'var(--success-color)',
+        error: 'var(--danger-color)',
+        warning: 'var(--warning-color)'
+    };
+
+    messageDiv.innerHTML = `
+        <div style="padding: 1rem; background: ${typeColors[type]}10; border-left: 4px solid ${typeColors[type]}; border-radius: 0.5rem; margin-bottom: 1rem;">
+            ${message}
+        </div>
+    `;
+
+    // Auto-hide after 5 seconds
+    setTimeout(() => {
+        messageDiv.innerHTML = '';
+    }, 5000);
+}
+
+// Export for HTML onclick handlers
+window.confirmDeleteAllData = confirmDeleteAllData;
+window.confirmDeleteField = confirmDeleteField;
+```
+
+### templates\admin.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - PrivacyGuardian</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .stats-mini {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-mini-card {
+            background: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-mini-card .number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .stat-mini-card .label {
+            color: #6b7280;
+            font-size: 0.875rem;
+        }
+
+        .request-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .request-card.pending {
+            border-left: 4px solid #f59e0b;
+        }
+
+        .request-card.approved {
+            border-left: 4px solid #10b981;
+        }
+
+        .request-card.rejected {
+            border-left: 4px solid #ef4444;
+        }
+
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .request-user {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .request-meta {
+            display: flex;
+            gap: 1rem;
+            color: #6b7280;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        .request-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .system-tag {
+            display: inline-block;
+            background: #f3f4f6;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            margin: 0.25rem;
+        }
+
+        .tab-container {
+            display: flex;
+            gap: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+            margin-bottom: 2rem;
+        }
+
+        .tab {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab.active {
+            border-bottom-color: #2563eb;
+            color: #2563eb;
+            font-weight: 500;
+        }
+
+        .rejection-input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.25rem;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>PrivacyGuardian</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="user-data.html" class="nav-link">
+                    <span>👤</span> My Data
+                </a>
+                <a href="admin.html" class="nav-link active">
+                    <span>⚙️</span> Admin Panel
+                </a>
+                <a href="consent.html" class="nav-link">
+                    <span>✓</span> Consent
+                </a>
+                <a href="chatbot.html" class="nav-link">
+                    <span>🤖</span> Privacy Assistant
+                </a>
+                <a href="pii-viz.html" class="nav-link">
+                    <span>🔍</span> PII Viz
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info" style="padding: 1rem; border-bottom: 1px solid #e5e7eb; margin-bottom: 1rem;">
+                    <p style="font-size: 0.875rem; color: #6b7280;">Logged in as</p>
+                    <p id="userName" style="font-weight: 600; color: #111827;">Admin User</p>
+                </div>
+                <button id="logoutBtn" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <h1>Admin Panel</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName">Admin User</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Stats Mini Cards -->
+                <div class="stats-mini" id="statsContainer">
+                    <div class="stat-mini-card">
+                        <div class="number" id="pendingCount">-</div>
+                        <div class="label">Pending Requests</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="number" id="approvedCount">-</div>
+                        <div class="label">Approved Today</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="number" id="totalUsers">-</div>
+                        <div class="label">Total Users</div>
+                    </div>
+                    <div class="stat-mini-card">
+                        <div class="number" id="completionRate">-</div>
+                        <div class="label">Completion Rate</div>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="tab-container">
+                    <div class="tab active" onclick="switchTab('pending')" id="tabPending">Pending Requests</div>
+                    <div class="tab" onclick="switchTab('all')" id="tabAll">All Requests</div>
+                    <div class="tab" onclick="switchTab('logs')" id="tabLogs">Compliance Logs</div>
+                </div>
+
+                <!-- Pending Requests Section -->
+                <div id="pendingSection">
+                    <div class="card">
+                        <h3>⏳ Pending Deletion Requests</h3>
+                        <div id="pendingRequestsContainer">
+                            <div class="loading">Loading pending requests...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- All Requests Section (hidden initially) -->
+                <div id="allSection" style="display: none;">
+                    <div class="card">
+                        <h3>📋 All Deletion Requests</h3>
+                        <div id="allRequestsContainer">
+                            <div class="loading">Loading requests...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logs Section (hidden initially) -->
+                <div id="logsSection" style="display: none;">
+                    <div class="card">
+                        <h3>📝 Compliance Logs</h3>
+                        <div id="logsContainer">
+                            <div class="loading">Loading logs...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Rejection Modal -->
+    <div id="rejectionModal" class="modal">
+        <div class="modal-content">
+            <h3>Reject Deletion Request</h3>
+            <p>Please provide a reason for rejection:</p>
+            <textarea id="rejectionReason" class="rejection-input" rows="3"
+                placeholder="Reason for rejection..."></textarea>
+            <div class="modal-actions" style="margin-top: 1rem;">
+                <button class="btn btn-secondary" onclick="closeRejectionModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmRejection()">Reject Request</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+
+</html>
+```
+
+### templates\chatbot.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Assistant - PrivacyGuardian</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 200px);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 20px;
+            animation: messageSlide 0.3s ease-out;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .user .message-content {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot .message-content {
+            background: white;
+            color: #1e293b;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 24px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: #2563eb;
+        }
+
+        .chat-send {
+            margin-left: 12px;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border: none;
+            border-radius: 24px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .chat-send:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(37, 99, 235, 0.3);
+        }
+
+        .chat-send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: flex;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #94a3b8;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-4px); }
+        }
+
+        .suggested-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .suggested-action {
+            padding: 8px 16px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggested-action:hover {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+        }
+
+        .quick-responses {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .quick-response {
+            padding: 4px 12px;
+            background: #e2e8f0;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            color: #475569;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .quick-response:hover {
+            background: #cbd5e1;
+        }
+
+        .privacy-score {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .privacy-score h3 {
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .score-meter {
+            height: 10px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: #10b981;
+            width: 85%;
+            border-radius: 5px;
+            animation: fillWidth 1s ease-out;
+        }
+
+        @keyframes fillWidth {
+            from { width: 0; }
+            to { width: 85%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>PrivacyGuardian</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="user-data.html" class="nav-link">
+                    <span>👤</span> My Data
+                </a>
+                <a href="admin.html" class="nav-link">
+                    <span>⚙️</span> Admin Panel
+                </a>
+                <a href="consent.html" class="nav-link">
+                    <span>✓</span> Consent
+                </a>
+                <a href="chatbot.html" class="nav-link active">
+                    <span>🤖</span> Privacy Assistant
+                </a>
+                <a href="pii-viz.html" class="nav-link">
+                    <span>🔍</span> PII Viz
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info" style="padding: 1rem; border-bottom: 1px solid #e5e7eb; margin-bottom: 1rem;">
+                    <p style="font-size: 0.875rem; color: #6b7280;">Logged in as</p>
+                    <p id="userName" style="font-weight: 600; color: #111827;">Loading...</p>
+                </div>
+                <button id="logoutBtn" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <h1>Privacy Assistant</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName">Loading...</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Privacy Score Card -->
+                <div class="privacy-score">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3>Your Privacy Score</h3>
+                            <p style="font-size: 2rem; font-weight: bold;">85%</p>
+                        </div>
+                        <div style="font-size: 3rem;">🛡️</div>
+                    </div>
+                    <div class="score-meter">
+                        <div class="score-fill"></div>
+                    </div>
+                    <p style="margin-top: 10px; font-size: 0.875rem;">Good! You're protected, but there's room for improvement.</p>
+                </div>
+
+                <!-- Chat Container -->
+                <div class="chat-container">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message bot">
+                            <div class="message-content">
+                                👋 Hi! I'm your Privacy Assistant. I can help you manage your data privacy. What would you like to do?
+                                <div class="suggested-actions">
+                                    <span class="suggested-action" onclick="suggestAction('delete all')">Delete all my data</span>
+                                    <span class="suggested-action" onclick="suggestAction('delete aadhaar')">Delete Aadhaar</span>
+                                    <span class="suggested-action" onclick="suggestAction('check status')">Check request status</span>
+                                    <span class="suggested-action" onclick="suggestAction('help')">Get help</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chatInput" class="chat-input" placeholder="Type your message..." autocomplete="off">
+                        <button id="sendButton" class="chat-send" onclick="sendMessage()">Send</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/chatbot.js"></script>
+</body>
+</html>
+```
+
+### templates\consent.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consent Management - PrivacyGuardian</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .consent-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .consent-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .consent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .consent-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .consent-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-pending {
+            background: #fed7aa;
+            color: #92400e;
+        }
+
+        .consent-description {
+            color: #64748b;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .consent-meta {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        .consent-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        .consent-history {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.875rem;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .consent-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .stat-box .number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2563eb;
+            margin-bottom: 5px;
+        }
+
+        .stat-box .label {
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .purpose-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #e2e8f0;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            color: #475569;
+            margin-right: 5px;
+        }
+
+        .withdrawal-reason {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-top: 10px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>PrivacyGuardian</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="user-data.html" class="nav-link">
+                    <span>👤</span> My Data
+                </a>
+                <a href="admin.html" class="nav-link">
+                    <span>⚙️</span> Admin Panel
+                </a>
+                <a href="consent.html" class="nav-link active">
+                    <span>✓</span> Consent
+                </a>
+                <a href="chatbot.html" class="nav-link">
+                    <span>🤖</span> Privacy Assistant
+                </a>
+                <a href="pii-viz.html" class="nav-link">
+                    <span>🔍</span> PII Viz
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info" style="padding: 1rem; border-bottom: 1px solid #e5e7eb; margin-bottom: 1rem;">
+                    <p style="font-size: 0.875rem; color: #6b7280;">Logged in as</p>
+                    <p id="userName" style="font-weight: 600; color: #111827;">Loading...</p>
+                </div>
+                <button id="logoutBtn" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <h1>Consent Management</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName">Loading...</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Consent Stats -->
+                <div class="consent-stats">
+                    <div class="stat-box">
+                        <div class="number" id="activeConsents">0</div>
+                        <div class="label">Active Consents</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="pendingWithdrawals">0</div>
+                        <div class="label">Pending Withdrawals</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="totalConsents">0</div>
+                        <div class="label">Total Consents</div>
+                    </div>
+                </div>
+
+                <!-- Consent Cards -->
+                <div id="consentsContainer"></div>
+
+                <!-- Consent History -->
+                <div class="card">
+                    <h3>📋 Consent History</h3>
+                    <div id="consentHistoryContainer" class="consent-history">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Withdrawal Modal -->
+    <div id="withdrawalModal" class="modal">
+        <div class="modal-content">
+            <h3>Withdraw Consent</h3>
+            <p>Please provide a reason for withdrawing your consent (optional):</p>
+            <textarea id="withdrawalReason" class="withdrawal-reason" rows="3" placeholder="Reason for withdrawal..."></textarea>
+            <div class="modal-actions" style="margin-top: 1rem; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-secondary" onclick="closeWithdrawalModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmWithdrawal()">Withdraw Consent</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/consent.js"></script>
+</body>
+</html>
+```
+
+### templates\dashboard.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - PrivacyGuardian</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>PrivacyGuardian</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link active">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="user-data.html" class="nav-link">
+                    <span>👤</span> My Data
+                </a>
+                <a href="admin.html" class="nav-link">
+                    <span>⚙️</span> Admin Panel
+                </a>
+                <a href="consent.html" class="nav-link">
+                    <span>✓</span> Consent
+                </a>
+                <a href="chatbot.html" class="nav-link">
+                    <span>🤖</span> Privacy Assistant
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info" style="padding: 1rem; border-bottom: 1px solid #e5e7eb; margin-bottom: 1rem;">
+                    <p style="font-size: 0.875rem; color: #6b7280;">Logged in as</p>
+                    <p id="userName" style="font-weight: 600; color: #111827;">Loading...</p>
+                </div>
+                <div class="compliance-badge">
+                    <p>Compliance Score</p>
+                    <h3 id="sidebar-score">92%</h3>
+                </div>
+                <button id="logoutBtn" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <h1>Dashboard</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName">Loading...</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <div class="content">
+                <!-- Stats Cards -->
+                <div class="stats-grid" id="stats-container">
+                    <div class="loading">Loading stats...</div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="charts-row">
+                    <div class="card" id="compliance-card">
+                        <h3>Compliance Score</h3>
+                        <div class="loading">Loading...</div>
+                    </div>
+                    <div class="card" id="locations-card">
+                        <h3>Data Locations</h3>
+                        <div class="loading">Loading...</div>
+                    </div>
+                </div>
+
+                <!-- Activity Row -->
+                <div class="activity-row">
+                    <div class="card" id="pending-card">
+                        <h3>Pending Requests</h3>
+                        <div class="loading">Loading...</div>
+                    </div>
+                    <div class="card" id="activity-card">
+                        <h3>Recent Activity</h3>
+                        <div class="loading">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Load scripts in correct order - ONLY ONCE -->
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+
+</html>
+```
+
+### templates\data-mapper.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrivacyGuardian Data Map Viewer</title>
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding:20px; display: flex; justify-content: center; align-items: center; }
+        .container { max-width:1200px; width:100%; background:white; border-radius:20px; box-shadow:0 20px 60px rgba(0,0,0,0.3); padding:30px; animation:fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        h1 { color:#333; margin-bottom:10px; font-size:2rem; background: linear-gradient(45deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { color:#666; margin-bottom:25px; font-size:0.95rem; }
+        .search-box { display:flex; gap:10px; margin-bottom:30px; }
+        .search-box input { flex:1; padding:15px; border:2px solid #e0e0e0; border-radius:10px; font-size:1rem; transition:border-color 0.3s; outline:none; }
+        .search-box input:focus { border-color:#764ba2; }
+        .search-box button { padding:15px 30px; background: linear-gradient(45deg, #667eea, #764ba2); border:none; border-radius:10px; color:white; font-size:1rem; font-weight:600; cursor:pointer; transition:transform 0.2s, box-shadow 0.2s; box-shadow:0 5px 15px rgba(102,126,234,0.4); }
+        .search-box button:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(102,126,234,0.6); }
+        .loader { display:none; text-align:center; padding:30px; }
+        .loader.active { display:block; }
+        .spinner { border:4px solid #f3f3f3; border-top:4px solid #764ba2; border-radius:50%; width:40px; height:40px; animation:spin 1s linear infinite; margin:0 auto 15px; }
+        @keyframes spin { 0% { transform:rotate(0deg); } 100% { transform:rotate(360deg); } }
+        .error { background:#ffebee; color:#c62828; padding:15px; border-radius:10px; margin:20px 0; border-left:5px solid #c62828; }
+        .user-details { background:#f9f9f9; border-radius:15px; padding:20px; margin-bottom:30px; border:1px solid #e0e0e0; }
+        .user-details h2 { color:#444; margin-bottom:15px; font-size:1.3rem; border-bottom:2px solid #e0e0e0; padding-bottom:8px; }
+        .details-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:15px; }
+        .detail-item { background:white; padding:12px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.05); }
+        .detail-item .label { font-size:0.8rem; color:#888; text-transform:uppercase; letter-spacing:0.5px; }
+        .detail-item .value { font-size:1rem; font-weight:600; color:#333; word-break:break-word; }
+        #tree_container { width:100%; height:600px; background:#f5f5f5; border-radius:15px; overflow:auto; margin-top:20px; border:1px solid #e0e0e0; padding:10px; }
+        .footer-note { margin-top:20px; text-align:center; color:#888; font-size:0.85rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 PrivacyGuardian Data Map</h1>
+        <div class="subtitle">Enter a user ID to see their personal data and where it's stored</div>
+        
+        <div class="search-box">
+            <input type="text" id="userIdInput" placeholder="e.g., 1000, 1019, 1008" value="1000">
+            <button id="searchBtn">Search</button>
+        </div>
+
+        <div class="loader" id="loader">
+            <div class="spinner"></div>
+            <p>Fetching data...</p>
+        </div>
+
+        <div id="errorMessage" class="error" style="display: none;"></div>
+
+        <div id="results" style="display: none;">
+            <div class="user-details" id="userDetails"></div>
+            <div id="tree_container"></div>
+        </div>
+
+        <div class="footer-note">
+            ⚡ Data from PrivacyGuardian API – ensure backend is running and CORS is configured.
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+        
+        const userIdInput = document.getElementById('userIdInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const loader = document.getElementById('loader');
+        const errorDiv = document.getElementById('errorMessage');
+        const resultsDiv = document.getElementById('results');
+        const userDetailsDiv = document.getElementById('userDetails');
+        const treeContainer = document.getElementById('tree_container');
+
+        let chart = null;
+
+        // Icon URLs
+        const USER_ICON = 'https://cdn-icons-png.flaticon.com/512/16683/16683419.png';
+        const DATABASE_ICON = 'https://cdn-icons-png.flaticon.com/512/9672/9672242.png';
+
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return String(unsafe)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        searchBtn.addEventListener('click', searchUser);
+        userIdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchUser();
+        });
+
+        async function searchUser() {
+            const userId = userIdInput.value.trim();
+            if (!userId) {
+                showError('Please enter a user ID');
+                return;
+            }
+
+            resultsDiv.style.display = 'none';
+            errorDiv.style.display = 'none';
+            loader.classList.add('active');
+
+            try {
+                const [userDataRes, dataMapRes] = await Promise.all([
+                    fetch(`${API_BASE}/user-data?user_id=${userId}`),
+                    fetch(`${API_BASE}/data-map?user_id=${userId}`)
+                ]);
+
+                if (!userDataRes.ok || !dataMapRes.ok) {
+                    let errorMsg = '';
+                    if (!userDataRes.ok) {
+                        const err = await userDataRes.json().catch(() => ({}));
+                        errorMsg += `User data error: ${err.detail || userDataRes.statusText}`;
+                    }
+                    if (!dataMapRes.ok) {
+                        const err = await dataMapRes.json().catch(() => ({}));
+                        errorMsg += `\nData map error: ${err.detail || dataMapRes.statusText}`;
+                    }
+                    throw new Error(errorMsg || 'Failed to fetch data');
+                }
+
+                const userData = await userDataRes.json();
+                const dataMap = await dataMapRes.json();
+
+                renderUserDetails(userData);
+                renderTree(userData, dataMap);
+                resultsDiv.style.display = 'block';
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                loader.classList.remove('active');
+            }
+        }
+
+        function renderUserDetails(user) {
+            const fields = [
+                { label: 'User ID', value: user.user_id },
+                { label: 'Name', value: user.name },
+                { label: 'Email', value: user.email },
+                { label: 'Phone', value: user.phone },
+                { label: 'Aadhaar', value: user.aadhaar },
+                { label: 'PAN', value: user.pan },
+                { label: 'Address', value: user.address },
+                { label: 'Passport', value: user.passport },
+                { label: 'Driving License', value: user.driving_license },
+                { label: 'Account Number', value: user.account_number }
+            ].filter(f => f.value != null && f.value !== '');
+
+            let html = '<h2>👤 User Details</h2><div class="details-grid">';
+            fields.forEach(f => {
+                html += `
+                    <div class="detail-item">
+                        <div class="label">${f.label}</div>
+                        <div class="value">${escapeHtml(f.value)}</div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            userDetailsDiv.innerHTML = html;
+        }
+
+        function renderTree(user, dataMap) {
+            const locations = dataMap.locations || [];
+            if (locations.length === 0) {
+                treeContainer.innerHTML = '<div style="text-align:center; padding:50px; color:#888;">No location data to display.</div>';
+                return;
+            }
+
+            // Build hierarchical data for ECharts tree with custom icons
+            const treeData = {
+                name: `${user.name || 'User'} (${user.user_id})`,
+                email: user.email,
+                phone: user.phone,
+                symbol: `image://${USER_ICON}`,
+                symbolSize: 30,
+                children: []
+            };
+
+            // Group locations by system
+            const groups = {};
+            locations.forEach(loc => {
+                const parts = loc.split(' ');
+                const system = parts[0] || 'Other';
+                const rest = parts.slice(1).join(' ') || loc;
+                if (!groups[system]) groups[system] = [];
+                groups[system].push(rest);
+            });
+
+            // Create system nodes
+            for (const [system, paths] of Object.entries(groups)) {
+                const systemNode = {
+                    name: system,
+                    symbol: `image://${DATABASE_ICON}`,
+                    symbolSize: 25,
+                    children: []
+                };
+                // Add location leaves (use same icon)
+                paths.forEach(path => {
+                    systemNode.children.push({
+                        name: path,
+                        symbol: `image://${DATABASE_ICON}`,
+                        symbolSize: 999,
+                    });
+                });
+                treeData.children.push(systemNode);
+            }
+
+            // Initialize ECharts
+            if (!chart) {
+                chart = echarts.init(treeContainer);
+            }
+
+            // ECharts tree option
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    triggerOn: 'mousemove',
+                    formatter: function(params) {
+                        if (params.treePathInfo && params.treePathInfo.length === 1) {
+                            // root node: show user details
+                            return `<b>${params.name}</b><br>Email: ${user.email || 'N/A'}<br>Phone: ${user.phone || 'N/A'}`;
+                        }
+                        return params.name;
+                    }
+                },
+                series: [
+                    {
+                        type: 'tree',
+                        data: [treeData],
+                        layout: 'orthogonal',
+                        orient: 'LR',
+                        initialTreeDepth: 2,
+                        roam: true,
+                        nodeClick: 'expandNode',
+                        symbol: 'circle', // default, overridden by data
+                        symbolSize: 10,    // default, overridden by data
+                        edgeShape: 'curve',
+                        edgeForkPosition: '50%',
+                        lineStyle: {
+                            width: 2,
+                            color: '#667eea'
+                        },
+                        label: {
+                            position: 'right',
+                            offset: [10, 0],
+                            fontSize: 50,
+                            formatter: '{b}'  // show node name
+                        },
+                        leaves: {
+                            label: {
+                                position: 'right',
+                                offset: [10, 0]
+                            }
+                        },
+                        expandAndCollapse: true,
+                        animationDuration: 550,
+                        animationEasing: 'cubicOut'
+                    }
+                ]
+            };
+
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        function showError(msg) {
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+            resultsDiv.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
+```
+
+### templates\index.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrivacyGuardian</title>
+</head>
+
+<body>
+    <script>
+        window.location.href = 'login.html';
+    </script>
+</body>
+
+</html>
+```
+
+### templates\pii-viz.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PII Visualization - PrivacyGuardian</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .viz-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .flow-diagram {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .system-node {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .system-node.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .system-node.deleted {
+            border-color: #dc2626;
+            background: #fee2e2;
+            opacity: 0.7;
+        }
+
+        .pii-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin: 2px;
+            cursor: pointer;
+        }
+
+        .pii-aadhaar {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .pii-pan {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .pii-phone {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .pii-email {
+            background: #fae8ff;
+            color: #86198f;
+        }
+
+        .arrow {
+            position: absolute;
+            right: -30px;
+            top: 50%;
+            font-size: 24px;
+            color: #94a3b8;
+        }
+
+        .detection-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .live-preview {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            margin-top: 20px;
+        }
+
+        .highlight {
+            background: #fbbf24;
+            color: #000;
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .control-panel {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 300px;
+            z-index: 1000;
+        }
+
+        .timeline {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .timeline-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            border-left: 3px solid #2563eb;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <!-- Sidebar (same as dashboard) -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>PrivacyGuardian</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+                <a href="pii-viz.html" class="nav-link active">🔍 PII Visualization</a>
+                <a href="user-data.html" class="nav-link">👤 My Data</a>
+                <a href="consent.html" class="nav-link">✓ Consent</a>
+                <a href="chatbot.html" class="nav-link">🤖 Assistant</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <h1>PII Data Flow Visualization</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName">Loading...</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <div class="content">
+                <!-- Control Bar -->
+                <div class="action-bar" style="justify-content: space-between;">
+                    <div>
+                        <button class="btn btn-primary" onclick="startSimulation()">▶ Start Demo</button>
+                        <button class="btn btn-secondary" onclick="resetSimulation()">↺ Reset</button>
+                    </div>
+                    <div>
+                        <select id="userSelect" class="btn btn-secondary" style="margin-right: 10px;">
+                            <option value="user_001">Test User</option>
+                            <option value="user_002">Raj Patel</option>
+                            <option value="user_003">Priya Singh</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Main Visualization -->
+                <div class="viz-container">
+                    <!-- Left: Data Flow Diagram -->
+                    <div class="flow-diagram">
+                        <h3>📡 Data Distribution Across Systems</h3>
+                        <div id="systemsContainer">
+                            <!-- Dynamically populated by JS -->
+                        </div>
+
+                        <!-- Legend -->
+                        <div style="margin-top: 20px; display: flex; gap: 20px;">
+                            <div><span class="pii-tag pii-aadhaar">Aadhaar</span> - PII Detected</div>
+                            <div><span class="pii-tag pii-pan">PAN</span> - PII Detected</div>
+                            <div><span class="pii-tag pii-phone">Phone</span> - PII Detected</div>
+                        </div>
+                    </div>
+
+                    <!-- Right: PII Detection Panel -->
+                    <div class="detection-panel">
+                        <h3>🔎 Live PII Detection</h3>
+
+                        <div style="margin-bottom: 20px;">
+                            <label>Test PII Detection:</label>
+                            <input type="text" id="piiInput" class="form-control"
+                                placeholder="Enter Aadhaar/PAN/Phone..."
+                                style="width: 100%; padding: 10px; margin: 10px 0;">
+                            <button class="btn btn-primary" onclick="detectPII()">Detect</button>
+                        </div>
+
+                        <div id="detectionResult" style="margin-top: 20px;">
+                            <!-- Detection results appear here -->
+                        </div>
+
+                        <div class="live-preview">
+                            <div style="color: #94a3b8; margin-bottom: 10px;">📄 Sample Log File:</div>
+                            <div id="logPreview">
+                                User login at 2026-03-14 from IP 192.168.1.1<br>
+                                Aadhaar: <span class="highlight">8470 0900 8005</span><br>
+                                PAN: <span class="highlight">ABCDE1234F</span><br>
+                                Phone: <span class="highlight">+919876543210</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline and History -->
+                <div class="card" style="margin-top: 20px;">
+                    <h3>⏱️ Deletion Timeline</h3>
+                    <div id="timelineContainer" class="timeline">
+                        <!-- Timeline items -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Control Panel for PII Operations -->
+    <div class="control-panel">
+        <h4>🎮 PII Control Center</h4>
+        <div style="margin: 15px 0;">
+            <button class="btn btn-danger" style="width: 100%; margin-bottom: 10px;"
+                onclick="deleteSelectedPII('aadhaar')">
+                🗑️ Delete Aadhaar Everywhere
+            </button>
+            <button class="btn btn-danger" style="width: 100%; margin-bottom: 10px;" onclick="deleteSelectedPII('pan')">
+                🗑️ Delete PAN Everywhere
+            </button>
+            <button class="btn btn-danger" style="width: 100%; margin-bottom: 10px;"
+                onclick="deleteSelectedPII('phone')">
+                🗑️ Delete Phone Everywhere
+            </button>
+        </div>
+        <div>
+            <label>Quick Delete Value:</label>
+            <input type="text" id="quickDeleteValue" class="form-control" placeholder="Enter exact value"
+                style="width: 100%; padding: 8px;">
+            <button class="btn btn-danger" style="width: 100%; margin-top: 10px;" onclick="deleteByValue()">
+                Delete This Value
+            </button>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/pii-viz.js"></script>
+</body>
+
+</html>
+```
+
+### templates\user-data.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Data - PrivacyGuardian</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .data-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .data-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .data-item {
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .data-label {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .data-value {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #1e293b;
+            word-break: break-word;
+        }
+
+        .danger-zone {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .danger-zone h3 {
+            color: #dc2626;
+            margin-bottom: 10px;
+        }
+
+        .request-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #fef3c7;
+            color: #92400e;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin-left: 10px;
+        }
+
+        .data-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .sensitive-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 12px;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>PrivacyGuardian</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <span>📊</span> Dashboard
+                </a>
+                <a href="user-data.html" class="nav-link active">
+                    <span>👤</span> My Data
+                </a>
+                <a href="admin.html" class="nav-link">
+                    <span>⚙️</span> Admin Panel
+                </a>
+                <a href="consent.html" class="nav-link">
+                    <span>✓</span> Consent
+                </a>
+                <a href="chatbot.html" class="nav-link">
+                    <span>🤖</span> Privacy Assistant
+                </a>
+                <a href="pii-viz.html" class="nav-link">
+                    <span>🔍</span> PII Viz
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info" style="padding: 1rem; border-bottom: 1px solid #e5e7eb; margin-bottom: 1rem;">
+                    <p style="font-size: 0.875rem; color: #6b7280;">Logged in as</p>
+                    <p id="userName" style="font-weight: 600; color: #111827;">Loading...</p>
+                </div>
+                <button id="logoutBtn" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <h1>My Data</h1>
+                <div class="user-menu">
+                    <span id="topBarUserName">Loading...</span>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <div class="content">
+                <div id="messageContainer"></div>
+
+                <!-- Personal Information -->
+                <div class="data-section">
+                    <div class="data-header">
+                        <h2>📋 Personal Information</h2>
+                        <span class="badge badge-info">Sensitive Data</span>
+                    </div>
+                    <div class="data-grid" id="userDataContainer">
+                        <div class="data-item">
+                            <div class="data-label">👤 Full Name</div>
+                            <div class="data-value" id="displayName">Loading...</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">📧 Email Address</div>
+                            <div class="data-value" id="displayEmail">Loading...</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">📱 Phone Number</div>
+                            <div class="data-value" id="displayPhone">Loading...</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">🆔 Aadhaar Number</div>
+                            <div class="data-value" id="displayAadhaar">Loading...</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">🪪 PAN Card</div>
+                            <div class="data-value" id="displayPan">Loading...</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">🏠 Address</div>
+                            <div class="data-value" id="displayAddress">Loading...</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">🛂 Passport</div>
+                            <div class="data-value" id="displayPassport">Loading...</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">🚗 Driving License</div>
+                            <div class="data-value" id="displayDrivingLicense">Loading...</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-label">🏦 Account Number</div>
+                            <div class="data-value" id="displayAccountNumber">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Fields Table -->
+                <div class="data-section">
+                    <div class="data-header">
+                        <h2>🔍 All Data Fields</h2>
+                        <div class="data-actions">
+                            <button class="btn btn-outline btn-sm" onclick="exportData()">📥 Export</button>
+                        </div>
+                    </div>
+                    <div id="dataFieldsTable"></div>
+                </div>
+
+                <!-- Active Requests -->
+                <div class="data-section">
+                    <div class="data-header">
+                        <h2>⏳ Active Deletion Requests</h2>
+                    </div>
+                    <div id="userRequestsContainer"></div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="danger-zone">
+                    <h3>⚠️ Danger Zone</h3>
+                    <p style="color: #7f1d1d; margin-bottom: 15px;">Once you delete your data, there is no going back. Please be certain.</p>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-danger" id="deleteAllData">Delete All My Data</button>
+                        <button class="btn btn-outline" onclick="showDataMap()">View Data Map</button>
+                        <button class="btn btn-outline" onclick="downloadData()">Download My Data</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmationModal" class="modal">
+        <div class="modal-content">
+            <h3>Confirm Deletion</h3>
+            <p id="confirmationMessage">Are you sure you want to delete this data?</p>
+            <div class="modal-actions" style="margin-top: 1rem; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-secondary" onclick="closeConfirmationModal()">Cancel</button>
+                <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/user-data.js"></script>
+</body>
+</html>
+```
+
